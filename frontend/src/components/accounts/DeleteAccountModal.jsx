@@ -10,14 +10,14 @@ export default function DeleteAccountModal({ account, onClose }) {
   });
 
   return (
-    <Modal open onClose={() => onClose(false)} title={`Delete ${account.name}?`}>
-      <div className="flex flex-col gap-3">
-        <p className="text-sm">
+    <Modal open onClose={() => onClose(false)} eyebrow="Manage · Accounts" title={`Delete ${account.name}?`}>
+      <div className="flex flex-col gap-4">
+        <p className="text-[15px] text-ink-2">
           This removes the account, its workshop progress and participations. It can&apos;t be undone.
         </p>
-        {error && <p role="alert" className="text-sm text-brutal-red">{error}</p>}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="neutral" onClick={() => onClose(false)}>Cancel</Button>
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="ghost" onClick={() => onClose(false)}>Cancel</Button>
           <Button type="button" variant="danger" disabled={busy} onClick={() => run()}>
             {busy ? 'Deleting...' : 'Delete account'}
           </Button>

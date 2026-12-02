@@ -19,16 +19,18 @@ export default function ResetPasswordModal({ account, onClose }) {
   }
 
   return (
-    <Modal open onClose={() => onClose(false)} title="Reset password">
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <p className="text-sm">
-          For <strong>{account.name}</strong>. They will be logged out everywhere.
+    <Modal open onClose={() => onClose(false)} eyebrow="Manage · Accounts" title="Reset password">
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <p className="text-[15px] text-ink-2">
+          For <strong className="font-semibold text-ink">{account.name}</strong>. They will be logged out everywhere.
         </p>
-        <Label htmlFor="reset-password">New password</Label>
-        <PasswordInput id="reset-password" autoFocus autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        {error && <p role="alert" className="text-sm text-brutal-red">{error}</p>}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="neutral" onClick={() => onClose(false)}>Cancel</Button>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="reset-password">New password</Label>
+          <PasswordInput id="reset-password" autoFocus autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </div>
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="ghost" onClick={() => onClose(false)}>Cancel</Button>
           <Button type="submit" disabled={busy || !password}>{busy ? 'Saving...' : 'Set password'}</Button>
         </div>
       </form>
