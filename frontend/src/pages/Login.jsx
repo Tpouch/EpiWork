@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { KeyRound } from 'lucide-react';
 import { currentUser } from '../api';
+import { ACCENTS } from '../lib/accent';
+import AnimatedBackground from '../components/AnimatedBackground';
 import Logo from '../components/Logo';
 import EmailStep from '../components/auth/EmailStep';
 import PasswordStep from '../components/auth/PasswordStep';
@@ -9,7 +11,8 @@ import SignupStep from '../components/auth/SignupStep';
 
 function BrandPanel() {
   return (
-    <aside className="dark flex flex-col justify-between gap-10 rounded-shell bg-canvas p-8 text-ink md:w-[45%] md:p-12">
+    <aside className="dark relative isolate flex flex-col justify-between gap-10 overflow-hidden rounded-shell bg-canvas p-8 text-ink md:w-[45%] md:p-12">
+      <AnimatedBackground accentHex={ACCENTS[0].hex} alwaysDark className="absolute inset-0 -z-10" />
       <Logo />
       <h1 className="text-5xl leading-[1.02] font-semibold tracking-[-0.035em] lg:text-6xl">
         Live workshops.
