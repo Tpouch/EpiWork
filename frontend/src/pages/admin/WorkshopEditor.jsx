@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, ChevronLeft, FilePlus } from 'lucide-react';
 import { Button, buttonVariants } from '../../components/ui/button';
 import EditorSidebar from '../../components/editor/EditorSidebar';
 import StepEditor from '../../components/editor/StepEditor';
 import { positionLabel, withSections } from '@/lib/sections';
 import { api } from '../../api';
+import EmptyState from '../../components/EmptyState';
 
 export default function WorkshopEditor() {
   const { id } = useParams();
@@ -54,7 +55,11 @@ export default function WorkshopEditor() {
     change(() => api.deleteSection(section.id), firstStep);
   }
 
-  if (!workshop) return error ? <p role="alert" className="text-brutal-red">{error}</p> : <p>Loading...</p>;
+  if (!workshop) {
+    return error
+      ? <p role="alert" className="rounded-field bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>
+      : <p className="text-sm text-ink-3">Loading...</p>;
+  }
 
   const { steps } = withSections(workshop);
   const selectedIndex = steps.findIndex((step) => step.id === selectedStepId);
@@ -62,31 +67,31 @@ export default function WorkshopEditor() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="grid size-14 place-items-center border-2 border-brutal-line bg-brutal-accent text-3xl shadow-brutal">
-            {workshop.icon}
-          </span>
-          <div>
-            <h2 className="text-3xl font-heading">
-              {workshop.title}{' '}
-              <span className="border-2 border-brutal-line bg-brutal-pink px-1.5 align-middle font-sans text-xs font-bold normal-case text-brutal-dark">
-                Editing
-              </span>
-            </h2>
-            <p className="text-xs opacity-60">{workshop.sections.length} steps, {workshop.steps.length} sub steps</p>
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link to={`/workshops/${id}`} aria-label="Back to the workshop" className={buttonVariants({ variant: 'secondary', size: 'icon-sm' })}>
+            <ChevronLeft aria-hidden="true" />
+          </Link>
+          <div className="min-w-0">
+            <p className="eyebrow">Editing</p>
+            <h1 className="truncate text-lg font-semibold">
+              <span aria-hidden="true">{workshop.icon}</span> {workshop.title}
+            </h1>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to={`/workshops/${id}/docs/edit`} className={buttonVariants({ variant: 'neutral' })}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-2 hidden font-mono text-xs text-ink-3 md:inline">
+            {workshop.sections.length} steps · {workshop.steps.length} sub steps
+          </span>
+          <Link to={`/workshops/${id}/docs/edit`} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
             <BookOpen aria-hidden="true" />
             Edit the docs
           </Link>
-          <Button onClick={() => navigate(`/workshops/${id}`)}>Done</Button>
+          <Button size="sm" onClick={() => navigate(`/workshops/${id}`)}>Done</Button>
         </div>
-      </div>
-      {error && <p role="alert" className="text-brutal-red">{error}</p>}
-      <div className="grid gap-5 md:grid-cols-[260px_1fr] md:items-start">
+      </header>
+      {error && <p role="alert" className="rounded-field bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
+      <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)_300px] lg:items-start">
         <EditorSidebar
           sections={workshop.sections}
           steps={workshop.steps}
@@ -106,9 +111,7 @@ export default function WorkshopEditor() {
             onDelete={() => deleteStep(selected)}
           />
         ) : (
-          <p className="border-2 border-dashed border-brutal-line p-6 opacity-70">
-            No sub steps yet. Use "Add a step" to create the first one.
-          </p>
+          <EmptyState icon={FilePlus} title="No sub steps yet" text={'Use "Add a step" in the outline to create the first one.'} className="bg-transparent ring-0 border border-dashed border-line-strong py-16 lg:col-span-2" />
         )}
       </div>
     </div>

@@ -5,25 +5,27 @@ import WorkshopHeader from './WorkshopHeader';
 import WorkshopLayout from './WorkshopLayout';
 import DocsPanel, { DocsButton } from './DocsPanel';
 
-export default function WorkshopBrowser({ workshop, steps, docs, meta, actions = null }) {
+// showHeader={false} when the page already shows the workshop title (admin WorkshopDetail).
+export default function WorkshopBrowser({ workshop, steps, docs, meta, actions = null, showHeader = true }) {
   const [current, setCurrent] = useState(0);
   const [docsOpen, setDocsOpen] = useState(false);
   const sectionTitle = steps[current]?.section?.title;
+  const headerActions = (
+    <div className="flex flex-wrap gap-2">
+      {docs.length > 0 && <DocsButton open={docsOpen} onToggle={() => setDocsOpen(!docsOpen)} />}
+      {actions}
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-6">
-      <WorkshopHeader
-        workshop={workshop}
-        meta={meta}
-        action={
-          <div className="flex flex-wrap gap-2">
-            {docs.length > 0 && <DocsButton open={docsOpen} onToggle={() => setDocsOpen(!docsOpen)} />}
-            {actions}
-          </div>
-        }
-      />
+      {showHeader ? (
+        <WorkshopHeader workshop={workshop} meta={meta} action={headerActions} />
+      ) : (
+        <div className="flex justify-end">{headerActions}</div>
+      )}
       {steps.length === 0 ? (
-        <p className="opacity-70">This workshop has no steps yet.</p>
+        <p className="py-10 text-center text-sm text-ink-3">This workshop has no steps yet.</p>
       ) : (
         <WorkshopLayout
           sidebar={<StepIndex steps={steps} current={current} onSelect={setCurrent} />}

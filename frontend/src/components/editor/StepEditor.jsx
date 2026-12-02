@@ -4,8 +4,8 @@ import MarkdownField from './MarkdownField';
 import CheckpointSummary from './CheckpointSummary';
 import SaveStatus from './SaveStatus';
 import { Button } from '../ui/button';
+import { Segmented } from '../ui/segmented';
 import { useAutosave } from '@/lib/useAutosave';
-import { cn } from '@/lib/utils';
 import { api } from '../../api';
 
 const FIELDS = [
@@ -14,7 +14,26 @@ const FIELDS = [
   { id: 'solution', label: 'Solution', placeholder: 'Optional. Locked until you unlock it during the session.' },
 ];
 
+function fieldOption(field, draft) {
+  const filled = field.id !== 'content' && draft[field.id].trim();
+  return {
+    value: field.id,
+    label: (
+      <>
+        {field.label}
+        {filled && (
+          <>
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-brand-ink" />
+            <span className="sr-only">(filled)</span>
+          </>
+        )}
+      </>
+    ),
+  };
+}
+
 // Keyed by step id in the parent: a new sub step gets a fresh draft and flushes the previous one.
+// Renders two panes (editor + settings) that the parent grid places side by side.
 export default function StepEditor({ step, label, onSaved, onDelete }) {
   const [draft, setDraft] = useState({
     title: step.title,
@@ -37,33 +56,26 @@ export default function StepEditor({ step, label, onSaved, onDelete }) {
   }
 
   return (
-    <article className="flex min-w-0 flex-col gap-3 border-2 border-brutal-line bg-brutal-surface p-5 shadow-brutal">
-      <p className="text-xs font-semibold opacity-60">{label}</p>
-      <label htmlFor="step-title" className="sr-only">Sub step title</label>
-      <input
-        id="step-title"
-        value={draft.title}
-        onChange={(e) => edit('title', e.target.value)}
-        className="border-2 border-dashed border-brutal-line bg-brutal-field px-2 py-1 font-heading text-2xl"
-      />
-      <fieldset aria-label="Sub step content" className="flex flex-wrap">
-        {FIELDS.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            aria-pressed={fieldId === option.id}
-            onClick={() => setFieldId(option.id)}
-            className={cn(
-              '-mb-0.5 -mr-0.5 border-2 border-brutal-line px-3 py-1.5 font-heading text-sm cursor-pointer',
-              fieldId === option.id ? 'bg-brutal-accent text-brutal-dark' : 'bg-brutal-surface',
-            )}
-          >
-            {option.label}
-            {option.id !== 'content' && draft[option.id].trim() && <span aria-label="(filled)"> •</span>}
-          </button>
-        ))}
-      </fieldset>
-      <div className="border-2 border-brutal-line p-3">
+    <>
+      <article className="flex min-w-0 flex-col gap-4 lg:px-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="eyebrow">{label}</p>
+          <SaveStatus status={autosave.status} savedAt={autosave.savedAt} error={autosave.error} onRetry={autosave.flush} />
+        </div>
+        <label htmlFor="step-title" className="sr-only">Sub step title</label>
+        <input
+          id="step-title"
+          value={draft.title}
+          onChange={(e) => edit('title', e.target.value)}
+          className="-mx-2 rounded-field bg-transparent px-2 py-1 text-3xl font-semibold tracking-tight text-ink outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-focus sm:text-4xl"
+        />
+        <Segmented
+          label="Sub step content"
+          options={FIELDS.map((option) => fieldOption(option, draft))}
+          value={fieldId}
+          onChange={setFieldId}
+          className="self-start"
+        />
         <MarkdownField
           key={field.id}
           id={`step-${field.id}`}
@@ -72,15 +84,17 @@ export default function StepEditor({ step, label, onSaved, onDelete }) {
           placeholder={field.placeholder}
           onChange={(value) => edit(field.id, value)}
         />
-      </div>
-      <CheckpointSummary step={step} onSave={saveCheck} />
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-brutal-line pt-3">
-        <Button variant="neutral" size="xs" className="border-brutal-red text-brutal-red" onClick={onDelete}>
+      </article>
+      <aside
+        aria-label="Sub step settings"
+        className="flex flex-col gap-5 rounded-card bg-surface p-5 ring-1 ring-line lg:sticky lg:top-20"
+      >
+        <CheckpointSummary step={step} onSave={saveCheck} />
+        <Button variant="ghost" size="sm" className="self-start text-danger hover:bg-danger-soft" onClick={onDelete}>
           <Trash2 aria-hidden="true" />
           Delete this sub step
         </Button>
-        <SaveStatus status={autosave.status} savedAt={autosave.savedAt} error={autosave.error} onRetry={autosave.flush} />
-      </div>
-    </article>
+      </aside>
+    </>
   );
 }
