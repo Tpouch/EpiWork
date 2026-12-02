@@ -19,9 +19,9 @@ export default function ThemeToggle() {
       onClick={toggle}
       aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
       title={isDark ? 'Light theme' : 'Dark theme'}
-      className="flex size-9 cursor-pointer items-center justify-center border-2 border-brutal-line bg-brutal-surface shadow-brutal-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+      className="grid size-10 cursor-pointer place-items-center rounded-pill bg-surface text-ink ring-1 ring-inset ring-line hover:bg-hover"
     >
-      <Icon className="size-4" aria-hidden="true" />
+      <Icon className="size-4" strokeWidth={1.75} aria-hidden="true" />
     </button>
   );
 }
