@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import StepView from '../../components/StepView';
 import StepIndex from '../../components/StepIndex';
 import WorkshopHeader from '../../components/WorkshopHeader';
@@ -36,6 +36,20 @@ function isWaitingOnAdmin(rows) {
   return current.status === 'pending_review' || current.helpRequested;
 }
 
+function StepProgress({ position, done, total }) {
+  return (
+    <div className="hidden items-center gap-3 xl:flex">
+      <span className="font-mono text-xs whitespace-nowrap text-ink-3">Step {position} of {total}</span>
+      <progress
+        aria-label="Steps completed"
+        max={total}
+        value={done}
+        className="h-1.5 w-40 appearance-none overflow-hidden rounded-pill bg-sunken [&::-moz-progress-bar]:bg-inverse [&::-webkit-progress-bar]:bg-sunken [&::-webkit-progress-value]:bg-inverse"
+      />
+    </div>
+  );
+}
+
 export default function StepPage() {
   const { id } = useParams();
   const [workshop, setWorkshop] = useState(null);
@@ -69,9 +83,9 @@ export default function StepPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, waitingOnAdmin]);
 
-  const errorAlert = error && <p role="alert" className="text-brutal-red">{error}</p>;
-  if (!rows || !rating || !workshop) return errorAlert || <p>Loading...</p>;
-  if (rows.length === 0) return <p className="opacity-70">This workshop has no steps yet.</p>;
+  const errorAlert = error && <p role="alert" className="text-sm text-danger">{error}</p>;
+  if (!rows || !rating || !workshop) return errorAlert || <p className="text-sm text-ink-3">Loading...</p>;
+  if (rows.length === 0) return <p className="py-10 text-center text-sm text-ink-3">This workshop has no steps yet.</p>;
 
   // Help always targets the step the student is on, even while re-reading a finished one.
   const current = currentRow(rows);
@@ -130,6 +144,8 @@ export default function StepPage() {
           feedback={rating.feedback}
           canRate={rating.canRate}
           onRate={() => setFinishOpen(true)}
+          stepCount={rows.length}
+          awaitingReview={rows.at(-1).status === 'pending_review'}
         />
         {finishModal}
       </>
@@ -139,20 +155,25 @@ export default function StepPage() {
   const steps = rows.map((row) => row.step);
   const helpButton = <HelpButton requested={current.helpRequested} disabled={submitting} onClick={requestHelp} />;
   const doneCount = rows.filter((row) => row.status === 'done').length;
+  // On wide screens the workshop bar sticks under the focus bar; --sticky-top keeps the rail and docs below it.
   return (
-    <div className="flex flex-col gap-6">
-      <Link to="/my-workshops" className="self-start text-sm underline underline-offset-2">← My workshops</Link>
-      <WorkshopHeader
-        workshop={workshop}
-        meta={`${doneCount} of ${rows.length} steps done`}
-        action={
-          <div className="flex flex-wrap gap-2">
-            <CheckerSetup workshopId={id} />
-            {docs.length > 0 && <DocsButton open={docsOpen} onToggle={() => setDocsOpen(!docsOpen)} />}
-            {helpButton}
-          </div>
-        }
-      />
+    <div className="flex flex-col gap-6 [--sticky-top:5rem] lg:[--sticky-top:11rem]">
+      <div className="lg:sticky lg:top-16 lg:z-20 lg:-my-2 lg:bg-canvas lg:py-2">
+        <WorkshopHeader
+          workshop={workshop}
+          backTo="/my-workshops"
+          meta={`${doneCount} of ${rows.length} steps done`}
+          action={
+            <div className="flex flex-wrap gap-2">
+              <CheckerSetup workshopId={id} />
+              {docs.length > 0 && <DocsButton open={docsOpen} onToggle={() => setDocsOpen(!docsOpen)} />}
+              {helpButton}
+            </div>
+          }
+        >
+          <StepProgress position={rows.indexOf(current) + 1} done={doneCount} total={rows.length} />
+        </WorkshopHeader>
+      </div>
       {errorAlert}
       <WorkshopLayout
         sidebar={

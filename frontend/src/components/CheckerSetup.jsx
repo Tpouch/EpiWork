@@ -4,13 +4,14 @@ import Modal from './Modal';
 import CopyButton from './CopyButton';
 import { Button } from './ui/button';
 import { api } from '../api';
+import { cn } from '@/lib/utils';
 
 const POLL_MS = 4000;
 const DEFAULT_API_URL = 'https://epiwork.devgoblin.fr/api';
 
 function CommandLine({ command }) {
   return (
-    <div className="flex items-center justify-between gap-2 border-2 border-brutal-line bg-brutal-field px-3 py-2">
+    <div className="flex items-center justify-between gap-3 rounded-field bg-sunken py-2 pr-2 pl-4">
       <code className="min-w-0 break-all font-mono text-sm">{command}</code>
       <CopyButton text={command} />
     </div>
@@ -21,20 +22,26 @@ function SetupModal({ setup, onClose }) {
   const urlPrefix = setup.apiUrl && setup.apiUrl !== DEFAULT_API_URL ? `EPIWORK_URL=${setup.apiUrl} ` : '';
   return (
     <Modal open onClose={onClose} title="Set up your checker" size="wide">
-      <div className="flex flex-col gap-4">
-        <p className="text-sm">
-          Run this once in your terminal, from your repository. It links the <code>./check</code> script to your account, so it can
+      <div className="flex flex-col gap-5">
+        <p className="text-[15px] leading-relaxed text-ink-2">
+          Run this once in your terminal, from your repository. It links the <code className="rounded-[6px] bg-sunken px-1.5 py-0.5 font-mono text-[0.85em] text-ink">./check</code> script to your account, so it can
           give you the flag to paste here.
         </p>
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold">Your identification code</p>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">Your identification code</p>
           <CommandLine command={`${urlPrefix}./check --config ${setup.id}`} />
         </div>
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold">Offline? Use your pairing code instead</p>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">Offline? Use your pairing code instead</p>
           <CommandLine command={`./check --pair ${setup.pair}`} />
         </div>
-        <p role="status" className="flex items-center gap-2 border-2 border-brutal-line bg-brutal-surface p-3 text-sm font-semibold">
+        <p
+          role="status"
+          className={cn(
+            'flex items-center gap-2.5 rounded-field px-4 py-3 text-sm font-medium',
+            setup.configuredAt ? 'bg-done-soft text-done' : 'bg-sunken text-ink-2',
+          )}
+        >
           {setup.configuredAt ? (
             <>
               <Check className="size-4" aria-hidden="true" />
@@ -44,7 +51,7 @@ function SetupModal({ setup, onClose }) {
             'Waiting for ./check --config… this page updates by itself.'
           )}
         </p>
-        <p className="text-xs opacity-70">These codes are personal: do not share them.</p>
+        <p className="text-xs text-ink-3">These codes are personal: do not share them.</p>
       </div>
     </Modal>
   );
@@ -66,7 +73,7 @@ export default function CheckerSetup({ workshopId }) {
   if (!setup) return null;
   return (
     <>
-      <Button variant={setup.configuredAt ? 'neutral' : 'default'} onClick={() => setOpen(true)}>
+      <Button variant={setup.configuredAt ? 'secondary' : 'default'} onClick={() => setOpen(true)}>
         <Terminal aria-hidden="true" />
         {setup.configuredAt ? 'Checker' : 'Set up your checker'}
       </Button>

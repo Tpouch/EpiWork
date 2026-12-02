@@ -1,5 +1,5 @@
-import { Check } from 'lucide-react';
-import { Button } from './ui/button';
+import { Check, Hourglass } from 'lucide-react';
+import { Button, ButtonNub } from './ui/button';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
@@ -28,11 +28,14 @@ function Question({ step, answer, onAnswerChange, readOnly }) {
   if (step.questionType === 'qcm') {
     return (
       <fieldset>
-        <legend className="mb-2 font-semibold">{step.questionPrompt}</legend>
-        <RadioGroup value={answer} onValueChange={onAnswerChange} disabled={readOnly} className="flex flex-col gap-2">
+        <legend className="mb-3 text-base font-semibold">{step.questionPrompt}</legend>
+        <RadioGroup value={answer} onValueChange={onAnswerChange} disabled={readOnly} className="grid gap-2 sm:grid-cols-2">
           {choicesOf(step).map((choice) => (
-            <label key={choice} className="flex items-center gap-2 border-2 border-brutal-line bg-brutal-surface px-3 py-2 font-semibold cursor-pointer">
-              <RadioGroupItem value={choice} className="rounded-none" />
+            <label
+              key={choice}
+              className="flex cursor-pointer items-center gap-3 rounded-field bg-surface px-4 py-3 text-[15px] ring-1 ring-line transition-colors duration-150 hover:bg-hover has-[[data-checked]]:bg-brand-soft has-[[data-checked]]:ring-brand-ink"
+            >
+              <RadioGroupItem value={choice} />
               {choice}
             </label>
           ))}
@@ -42,8 +45,8 @@ function Question({ step, answer, onAnswerChange, readOnly }) {
   }
   if (step.questionType === 'flag') {
     return (
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="step-answer">{step.questionPrompt || 'Paste the flag printed by ./check'}</Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="step-answer" className="text-base font-semibold">{step.questionPrompt || 'Paste the flag printed by ./check'}</Label>
         <Input
           id="step-answer"
           value={answer}
@@ -52,15 +55,15 @@ function Question({ step, answer, onAnswerChange, readOnly }) {
           autoComplete="off"
           spellCheck={false}
           disabled={readOnly}
-          className="font-mono"
+          className="h-12 font-mono"
         />
       </div>
     );
   }
   if (!step.questionPrompt) return null;
   return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor="step-answer">{step.questionPrompt}</Label>
+    <div className="flex flex-col gap-2">
+      <Label htmlFor="step-answer" className="text-base font-semibold leading-snug">{step.questionPrompt}</Label>
       <Textarea id="step-answer" value={answer} onChange={(e) => onAnswerChange(e.target.value)} rows={4} disabled={readOnly} />
     </div>
   );
@@ -69,15 +72,18 @@ function Question({ step, answer, onAnswerChange, readOnly }) {
 export default function CheckArea({ step, status, answer, onAnswerChange, onSubmit, isLastStep, readOnly, feedback }) {
   if (status === 'done') {
     return (
-      <p className="flex items-center gap-2 font-semibold">
-        <Check className="size-4" aria-hidden="true" />
+      <p className="flex items-center gap-2.5 text-[15px] font-medium text-done">
+        <span className="grid size-7 place-items-center rounded-full bg-done-soft">
+          <Check className="size-4" aria-hidden="true" />
+        </span>
         You completed this step.
       </p>
     );
   }
   if (status === 'pending_review') {
     return (
-      <p className="border-2 border-brutal-line bg-brutal-cyan p-3 font-semibold text-brutal-dark">
+      <p className="flex items-center gap-2.5 rounded-field bg-review-soft px-4 py-3 text-[15px] font-medium text-review">
+        <Hourglass className="size-4 shrink-0" aria-hidden="true" />
         Waiting for the host to review your answer.
       </p>
     );
@@ -86,14 +92,18 @@ export default function CheckArea({ step, status, answer, onAnswerChange, onSubm
     <>
       <Question step={step} answer={answer} onAnswerChange={onAnswerChange} readOnly={readOnly} />
       {feedback && (
-        <p role="alert" className="border-2 border-brutal-line bg-brutal-orange p-3 font-semibold text-brutal-dark">
+        <p role="alert" className="rounded-field bg-help-soft px-4 py-3 text-sm font-medium text-help">
           {feedback.message}
           {!feedback.locked && ' Try again.'}
         </p>
       )}
-      <Button onClick={onSubmit} disabled={readOnly || !canSubmit(step, answer)} className="self-end">
-        {submitLabel(step, isLastStep)}
-      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <p className="text-xs text-ink-3">Stuck? Ask for help: the host will come and see you.</p>
+        <Button onClick={onSubmit} disabled={readOnly || !canSubmit(step, answer)} className="ml-auto pr-1.5">
+          {submitLabel(step, isLastStep)}
+          <ButtonNub />
+        </Button>
+      </div>
     </>
   );
 }

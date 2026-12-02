@@ -3,8 +3,6 @@ import { Lock } from 'lucide-react';
 import Markdown from './Markdown';
 import { cn } from '@/lib/utils';
 
-const SELECTED_STYLES = { instructions: 'bg-brutal-accent', hint: 'bg-brutal-cyan', solution: 'bg-brutal-orange' };
-
 function tabsFor(step) {
   const tabs = [{ id: 'instructions', label: 'Instructions' }];
   if (step.hint) tabs.push({ id: 'hint', label: 'Hint' });
@@ -14,10 +12,13 @@ function tabsFor(step) {
 
 function LockedSolution({ action }) {
   return (
-    <div className="flex flex-col items-start gap-3 bg-[repeating-linear-gradient(-45deg,var(--color-brutal-surface)_0_10px,var(--color-brutal-bg)_10px_20px)] p-4">
-      <p>
-        <strong>The solution is locked.</strong> Try the hint first. Still stuck? Ask for help: the host will come and
-        see you, and can unlock the solution for you.
+    <div className="flex flex-col items-start gap-4 rounded-panel bg-sunken p-6">
+      <span className="grid size-10 place-items-center rounded-full bg-surface text-ink-2">
+        <Lock className="size-4" strokeWidth={1.5} aria-hidden="true" />
+      </span>
+      <p className="text-[15px] leading-relaxed text-ink-2">
+        <strong className="font-semibold text-ink">The solution is locked.</strong> Try the hint first. Still stuck? Ask for
+        help: the host will come and see you, and can unlock the solution for you.
       </p>
       {action}
     </div>
@@ -48,8 +49,8 @@ export default function StepTabs({ step, lockedAction }) {
   }
 
   return (
-    <div>
-      <div role="tablist" aria-label="Step content" className="flex flex-wrap">
+    <div className="flex flex-col gap-6">
+      <div role="tablist" aria-label="Step content" className="inline-flex gap-0.5 self-start rounded-pill bg-sunken p-1">
         {tabs.map((tab) => {
           const selected = tab.id === active.id;
           return (
@@ -65,22 +66,17 @@ export default function StepTabs({ step, lockedAction }) {
               onClick={() => setActiveId(tab.id)}
               onKeyDown={onKeyDown}
               className={cn(
-                '-mb-0.5 -mr-0.5 flex items-center gap-1.5 border-2 border-brutal-line px-3 py-1.5 font-heading text-sm cursor-pointer',
-                selected ? cn(SELECTED_STYLES[tab.id], 'text-brutal-dark') : 'bg-brutal-surface',
+                'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill px-3.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus',
+                selected ? 'bg-surface text-ink shadow-e1' : 'text-ink-2 hover:text-ink',
               )}
             >
-              {tab.locked && <Lock className="size-3.5" aria-hidden="true" />}
+              {tab.locked && <Lock className="size-3.5" strokeWidth={1.75} aria-hidden="true" />}
               {tab.label}
             </button>
           );
         })}
       </div>
-      <div
-        role="tabpanel"
-        id={`panel-${step.id}`}
-        aria-labelledby={`tab-${step.id}-${active.id}`}
-        className="border-2 border-brutal-line bg-brutal-surface p-4"
-      >
+      <div role="tabpanel" id={`panel-${step.id}`} aria-labelledby={`tab-${step.id}-${active.id}`}>
         <TabBody step={step} tab={active} lockedAction={lockedAction} />
       </div>
     </div>
