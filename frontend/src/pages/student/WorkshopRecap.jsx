@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ChevronLeft } from 'lucide-react';
+import { buttonVariants } from '../../components/ui/button';
+import { cn } from '@/lib/utils';
 import WorkshopBrowser from '../../components/WorkshopBrowser';
 import { formatShortDate } from '@/lib/formatTime';
 import { api } from '../../api';
@@ -20,21 +23,24 @@ export default function WorkshopRecap() {
   }, [id]);
 
   const backLink = (
-    <Link to="/my-workshops" className="self-start text-sm underline underline-offset-2">← My workshops</Link>
+    <Link to="/my-workshops" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-2 self-start pl-2')}>
+      <ChevronLeft aria-hidden="true" />
+      My workshops
+    </Link>
   );
   if (error) {
     return (
       <div className="flex flex-col gap-3">
         {backLink}
-        <p role="alert" className="text-brutal-red">{error}</p>
+        <p role="alert" className="text-sm text-danger">{error}</p>
       </div>
     );
   }
-  if (!recap) return <p>Loading...</p>;
+  if (!recap) return <p className="text-sm text-ink-3">Loading...</p>;
 
   const { steps } = recap;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {backLink}
       <WorkshopBrowser
         workshop={recap}

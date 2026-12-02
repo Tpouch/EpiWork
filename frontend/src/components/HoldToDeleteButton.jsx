@@ -58,11 +58,11 @@ export default function HoldToDeleteButton({ label, onConfirm, disabled = false 
       onKeyUp={(event) => {
         if (HOLD_KEYS.has(event.key)) cancel();
       }}
-      className="relative w-full overflow-hidden border-2 border-brutal-red bg-brutal-surface px-3 py-2 font-semibold text-brutal-red shadow-brutal-sm cursor-pointer select-none touch-none disabled:cursor-not-allowed disabled:opacity-50"
+      className="relative h-10 w-full cursor-pointer touch-none select-none overflow-hidden rounded-pill bg-danger-soft px-4 text-sm font-medium text-danger transition-[transform,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
     >
-      <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-brutal-red" style={{ width: `${progress * 100}%` }} />
-      <span className={cn('relative flex items-center justify-center gap-2', progress > 0 && 'text-brutal-dark')}>
-        <Trash2 className="size-4" aria-hidden="true" />
+      <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-danger" style={{ width: `${progress * 100}%` }} />
+      <span className={cn('relative flex items-center justify-center gap-2', progress > 0 && 'text-on-inverse')}>
+        <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
         {progress > 0 ? `Keep holding… ${secondsLeft} s` : label}
       </span>
     </button>

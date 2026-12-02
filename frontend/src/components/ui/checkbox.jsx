@@ -15,7 +15,7 @@ function Checkbox({
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "peer flex size-4 shrink-0 items-center justify-center outline-2 outline-border ring-offset-brutal-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brutal-ink focus-visible:ring-offset-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-checked:bg-main data-checked:text-brutal-dark data-indeterminate:bg-main data-indeterminate:text-brutal-dark aria-invalid:outline-red-500",
+        "peer flex size-[18px] shrink-0 cursor-pointer items-center justify-center rounded-[6px] bg-surface ring-1 ring-inset ring-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50 data-checked:bg-inverse data-checked:ring-inverse data-indeterminate:bg-inverse aria-invalid:ring-danger",
         className,
       )}
       {...props}
@@ -24,7 +24,7 @@ function Checkbox({
         data-slot="checkbox-indicator"
         className={cn("flex items-center justify-center text-current")}
       >
-        <Check className="size-4 text-main-foreground" />
+        <Check className="size-3.5 text-on-inverse" strokeWidth={2.5} />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )

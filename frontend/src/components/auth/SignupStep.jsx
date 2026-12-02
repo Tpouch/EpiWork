@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '../ui/button';
+import { Button, ButtonNub } from '../ui/button';
 import { Label } from '../ui/label';
 import { PasswordInput } from '../ui/password-input';
 import { api } from '../../api';
@@ -20,14 +20,17 @@ export default function SignupStep({ email, name, onChangeEmail }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <h2 className="text-3xl">Create your account</h2>
-      <p className="text-sm">
-        Hi <strong>{name}</strong>. First time here: pick a password (8+ characters).{' '}
-        <button type="button" onClick={onChangeEmail} className="cursor-pointer underline underline-offset-2">
-          Not you?
-        </button>
-      </p>
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <p className="eyebrow">Sign up</p>
+        <h2 className="text-[28px] leading-tight">Create your account</h2>
+        <p className="text-sm leading-relaxed text-ink-2">
+          Hi <strong>{name}</strong>. First time here: pick a password (8+ characters).{' '}
+          <button type="button" onClick={onChangeEmail} className="cursor-pointer font-medium text-ink underline underline-offset-4 hover:text-ink-2">
+            Not you?
+          </button>
+        </p>
+      </div>
       <input type="email" name="username" autoComplete="username" value={email.trim()} readOnly hidden />
       <div className="flex flex-col gap-2">
         <Label htmlFor="signup-password">Password</Label>
@@ -47,10 +50,11 @@ export default function SignupStep({ email, name, onChangeEmail }) {
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
         />
-        {error && <p role="alert" className="text-sm text-brutal-red">{error}</p>}
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       </div>
-      <Button type="submit" size="lg" disabled={busy || !password || !confirm}>
+      <Button type="submit" size="lg" className="justify-between pr-2 pl-6" disabled={busy || !password || !confirm}>
         {busy ? 'Creating...' : 'Create account'}
+        <ButtonNub className="size-8" />
       </Button>
     </form>
   );

@@ -9,19 +9,20 @@ function fillPercent(done, total, finished) {
 
 export default function ProgressBar({ done, total, finished }) {
   return (
-    <span className="mt-1 flex flex-col gap-1">
+    <span className="mt-1 flex flex-col gap-2">
       <progress
         aria-label="Steps completed"
         max={100}
         value={fillPercent(done, total, finished)}
         className={cn(
-          'block h-3 w-full appearance-none border-2 border-brutal-line bg-brutal-field [&::-webkit-progress-bar]:bg-brutal-field',
+          'block h-1.5 w-full appearance-none overflow-hidden rounded-pill border-0 bg-sunken',
+          '[&::-webkit-progress-bar]:rounded-pill [&::-webkit-progress-bar]:bg-sunken [&::-webkit-progress-value]:rounded-pill [&::-moz-progress-bar]:rounded-pill',
           finished
-            ? '[&::-moz-progress-bar]:bg-brutal-green [&::-webkit-progress-value]:bg-brutal-green'
-            : '[&::-moz-progress-bar]:bg-brutal-cyan [&::-webkit-progress-value]:bg-brutal-cyan',
+            ? '[&::-moz-progress-bar]:bg-done [&::-webkit-progress-value]:bg-done'
+            : '[&::-moz-progress-bar]:bg-inverse [&::-webkit-progress-value]:bg-inverse',
         )}
       />
-      <span className="text-xs font-semibold opacity-80">
+      <span className="font-mono text-xs text-ink-3">
         {done} / {total} steps{finished && ' · Finished'}
       </span>
     </span>

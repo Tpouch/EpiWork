@@ -1,7 +1,8 @@
+// Progress signal colors, as CSS variables so they follow the light and dark themes.
 export const signalColors = {
-  needsHelp: '#FF5F3A',
-  awaitingReview: '#29D9FF',
-  done: '#00FF97',
-  sectionBar: '#FF1EF7',
-  destructive: '#EF4B4B',
+  needsHelp: 'var(--color-help)',
+  awaitingReview: 'var(--color-review)',
+  done: 'var(--color-done)',
+  sectionBar: 'var(--color-info)',
+  destructive: 'var(--color-danger)',
 };

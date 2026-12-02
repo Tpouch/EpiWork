@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import { checkType } from './checkTypes';
 import { cn } from '@/lib/utils';
 
-const CHECK_LABELS = { checkpoint: 'Check', question: 'Question', qcm: 'QCM' };
-const ADD_BUTTON = 'flex w-full items-center justify-center gap-1.5 border-2 border-dashed border-brutal-line py-1.5 text-sm font-semibold cursor-pointer hover:bg-brutal-accent hover:text-brutal-dark';
+const ADD_ROW = 'flex w-full cursor-pointer items-center gap-2 rounded-field border border-dashed border-line-strong px-3 py-2 text-sm text-ink-3 transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus';
 
-function SectionTitle({ section, onRename, onDelete }) {
+function pad(number) {
+  return String(number).padStart(2, '0');
+}
+
+function SectionTitle({ section, number, onRename, onDelete }) {
   const [title, setTitle] = useState(section.title);
 
   function commit() {
@@ -15,17 +19,23 @@ function SectionTitle({ section, onRename, onDelete }) {
   }
 
   return (
-    <div className="mt-3 flex items-center gap-1 border-2 border-brutal-line bg-brutal-surface px-2 py-1">
+    <div className="flex items-center gap-1 pt-2 pl-3">
+      <span aria-hidden="true" className="eyebrow shrink-0">{pad(number)} ·</span>
       <label htmlFor={`section-${section.id}`} className="sr-only">Step title</label>
       <input
         id={`section-${section.id}`}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onBlur={commit}
-        className="min-w-0 flex-1 bg-transparent font-heading text-sm outline-none focus-visible:outline-2 focus-visible:outline-brutal-cyan"
+        className="eyebrow min-w-0 flex-1 rounded-chip bg-transparent px-1 py-1.5 outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-sunken focus-visible:text-ink focus-visible:ring-2 focus-visible:ring-focus"
       />
-      <button type="button" aria-label={`Delete the step ${section.title}`} onClick={() => onDelete(section)} className="cursor-pointer p-1 opacity-60 hover:opacity-100">
-        <Trash2 className="size-3.5" aria-hidden="true" />
+      <button
+        type="button"
+        aria-label={`Delete the step ${section.title}`}
+        onClick={() => onDelete(section)}
+        className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-pill text-ink-3 transition-colors duration-150 hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-focus"
+      >
+        <Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
       </button>
     </div>
   );
@@ -33,30 +43,29 @@ function SectionTitle({ section, onRename, onDelete }) {
 
 function SubSteps({ steps, selectedStepId, onSelect }) {
   return (
-    <ol className="mt-1 flex flex-col gap-1">
-      {steps.map((step, index) => (
-        <li key={step.id}>
-          <button
-            type="button"
-            onClick={() => onSelect(step.id)}
-            aria-current={step.id === selectedStepId ? 'step' : undefined}
-            className={cn(
-              'flex w-full items-center gap-2 border-2 px-3 py-1.5 text-left text-sm font-semibold cursor-pointer',
-              step.id === selectedStepId
-                ? 'border-brutal-line bg-brutal-accent text-brutal-dark shadow-brutal-sm'
-                : 'border-transparent hover:border-brutal-line',
-            )}
-          >
-            <span className="font-heading">{index + 1}</span>
-            <span className="min-w-0 flex-1 truncate">{step.title}</span>
-            {step.questionType && (
-              <span className="border-2 border-brutal-line bg-brutal-cyan px-1 text-[10px] font-bold text-brutal-dark">
-                {CHECK_LABELS[step.questionType]}
-              </span>
-            )}
-          </button>
-        </li>
-      ))}
+    <ol className="flex flex-col gap-0.5">
+      {steps.map((step, index) => {
+        const active = step.id === selectedStepId;
+        const type = checkType(step.questionType);
+        return (
+          <li key={step.id}>
+            <button
+              type="button"
+              onClick={() => onSelect(step.id)}
+              aria-current={active ? 'step' : undefined}
+              className={cn(
+                'flex w-full cursor-pointer items-center gap-2.5 rounded-field px-3 py-2 text-left text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus',
+                active ? 'bg-inverse text-on-inverse' : 'text-ink-2 hover:bg-hover hover:text-ink',
+              )}
+            >
+              <span className={cn('font-mono text-[11px]', active ? 'text-on-inverse/60' : 'text-ink-3')}>{pad(index + 1)}</span>
+              <span className="min-w-0 flex-1 truncate">{step.title}</span>
+              {step.questionType && <span className="sr-only">({type.label})</span>}
+              <type.Icon className={cn('size-4 shrink-0', active && !step.questionType ? 'text-on-inverse/60' : type.text)} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -73,22 +82,23 @@ export default function EditorSidebar({
 }) {
   const unsorted = steps.filter((step) => !step.sectionId);
   return (
-    <nav aria-label="Steps" className="flex flex-col">
+    <nav
+      aria-label="Steps"
+      className="flex flex-col gap-1 rounded-card bg-surface p-3 ring-1 ring-line lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
+    >
       {unsorted.length > 0 && <SubSteps steps={unsorted} selectedStepId={selectedStepId} onSelect={onSelect} />}
-      {sections.map((section) => (
-        <div key={section.id}>
-          <SectionTitle section={section} onRename={onRenameSection} onDelete={onDeleteSection} />
-          <div className="pl-3">
-            <SubSteps steps={steps.filter((step) => step.sectionId === section.id)} selectedStepId={selectedStepId} onSelect={onSelect} />
-            <button type="button" onClick={() => onAddSubStep(section.id)} className={cn(ADD_BUTTON, 'mt-1')}>
-              <Plus className="size-3.5" aria-hidden="true" />
-              Add a sub step
-            </button>
-          </div>
+      {sections.map((section, index) => (
+        <div key={section.id} className="flex flex-col gap-1">
+          <SectionTitle section={section} number={index + 1} onRename={onRenameSection} onDelete={onDeleteSection} />
+          <SubSteps steps={steps.filter((step) => step.sectionId === section.id)} selectedStepId={selectedStepId} onSelect={onSelect} />
+          <button type="button" onClick={() => onAddSubStep(section.id)} className={cn(ADD_ROW, 'py-1.5 text-xs')}>
+            <Plus className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+            Add a sub step
+          </button>
         </div>
       ))}
-      <button type="button" onClick={onAddStep} className={cn(ADD_BUTTON, 'mt-4')}>
-        <Plus className="size-4" aria-hidden="true" />
+      <button type="button" onClick={onAddStep} className={cn(ADD_ROW, 'mt-3')}>
+        <Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />
         Add a step
       </button>
     </nav>

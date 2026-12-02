@@ -41,49 +41,51 @@ export default function MarkdownField({ id, label, value, onChange, placeholder 
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label htmlFor={id}>{label}</Label>
-        <div className="flex flex-wrap items-center gap-2">
-          <fieldset aria-label={`${label} view`} className="flex">
-            {MODES.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                aria-pressed={mode === option.id}
-                onClick={() => setMode(option.id)}
-                className={cn(
-                  '-mr-0.5 border-2 border-brutal-line px-2.5 py-0.5 text-xs font-bold cursor-pointer',
-                  mode === option.id ? 'bg-brutal-ink text-brutal-bg' : 'bg-brutal-surface',
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
-          </fieldset>
-          <Button type="button" size="xs" variant="neutral" disabled={uploading} onClick={() => fileInput.current?.click()}>
-            <ImagePlus aria-hidden="true" />
-            {uploading ? 'Uploading…' : 'Add an image'}
-          </Button>
-          <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={addImage} />
+      <div className="flex flex-col overflow-hidden rounded-card bg-surface ring-1 ring-line transition-shadow duration-150 focus-within:ring-2 focus-within:ring-focus">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
+          <Label htmlFor={id} className="pl-1.5 text-xs font-medium text-ink-2">{label}</Label>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <fieldset aria-label={`${label} view`} className="inline-flex gap-0.5 rounded-pill bg-sunken p-0.5">
+              {MODES.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={mode === option.id}
+                  onClick={() => setMode(option.id)}
+                  className={cn(
+                    'h-7 cursor-pointer rounded-pill px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus',
+                    mode === option.id ? 'bg-surface text-ink shadow-e1' : 'text-ink-2 hover:text-ink',
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </fieldset>
+            <Button type="button" size="xs" variant="ghost" disabled={uploading} onClick={() => fileInput.current?.click()}>
+              <ImagePlus aria-hidden="true" />
+              {uploading ? 'Uploading…' : 'Add an image'}
+            </Button>
+            <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={addImage} />
+          </div>
         </div>
+        {mode === 'write' ? (
+          <Textarea
+            id={id}
+            ref={textarea}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={placeholder}
+            rows={16}
+            className="rounded-none bg-surface px-5 py-4 font-mono text-[13px] hover:bg-surface focus-visible:ring-0"
+          />
+        ) : (
+          <div className="min-h-72 px-5 py-4">
+            {value.trim() ? <Markdown>{value}</Markdown> : <p className="text-sm text-ink-3">Nothing to preview yet.</p>}
+          </div>
+        )}
       </div>
-      {mode === 'write' ? (
-        <Textarea
-          id={id}
-          ref={textarea}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          rows={12}
-          className="font-mono text-[13px]"
-        />
-      ) : (
-        <div className="min-h-40 border-2 border-brutal-line bg-brutal-surface p-3">
-          {value.trim() ? <Markdown>{value}</Markdown> : <p className="opacity-60">Nothing to preview yet.</p>}
-        </div>
-      )}
-      {error && <p role="alert" className="text-sm text-brutal-red">{error}</p>}
-      <p className="text-xs opacity-70">Markdown: **bold**, `code`, ``` code blocks ```, lists, tables, images.</p>
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      <p className="text-xs text-ink-3">Markdown: **bold**, `code`, ``` code blocks ```, lists, tables, images.</p>
     </div>
   );
 }

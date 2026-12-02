@@ -1,5 +1,4 @@
-import { ArrowRight } from 'lucide-react';
-import { Button } from '../ui/button';
+import { Button, ButtonNub } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { api } from '../../api';
@@ -16,8 +15,11 @@ export default function EmailStep({ email, onEmailChange, onResult }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <h2 className="text-3xl">Log in or sign up</h2>
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <p className="eyebrow">Sign in</p>
+        <h2 className="text-[28px] leading-tight">Log in or sign up</h2>
+      </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="login-email">Email</Label>
         <Input
@@ -30,14 +32,14 @@ export default function EmailStep({ email, onEmailChange, onResult }) {
           placeholder="firstname.lastname@epitech.eu"
           aria-describedby="login-email-help"
         />
-        {error && <p role="alert" className="text-sm text-brutal-red">{error}</p>}
-        <p id="login-email-help" className="text-xs opacity-70">
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        <p id="login-email-help" className="text-xs leading-relaxed text-ink-3">
           Students: use your Epitech email. First time here? We&apos;ll create your account.
         </p>
       </div>
-      <Button type="submit" size="lg" disabled={busy || !email.trim()}>
+      <Button type="submit" size="lg" disabled={busy || !email.trim()} className="justify-between pr-2 pl-6">
         {busy ? 'Checking...' : 'Continue'}
-        <ArrowRight aria-hidden="true" />
+        <ButtonNub className="size-8" />
       </Button>
     </form>
   );

@@ -12,7 +12,7 @@ function Label({
       htmlFor={htmlFor}
       data-slot="label"
       className={cn(
-        "text-sm font-heading leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 peer-data-disabled:cursor-not-allowed peer-data-disabled:opacity-70",
+        "text-sm font-medium leading-none text-ink peer-disabled:cursor-not-allowed peer-disabled:opacity-70 peer-data-disabled:cursor-not-allowed peer-data-disabled:opacity-70",
         className,
       )}
       {...props}

@@ -16,8 +16,8 @@ export default function CopyButton({ text, className }) {
   }
 
   return (
-    <Button type="button" variant="neutral" size="xs" onClick={copy} className={className}>
-      {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+    <Button type="button" variant="secondary" size="xs" onClick={copy} className={className}>
+      {copied ? <Check aria-hidden="true" className="text-done" /> : <Copy aria-hidden="true" />}
       {copied ? 'Copied' : 'Copy'}
     </Button>
   );

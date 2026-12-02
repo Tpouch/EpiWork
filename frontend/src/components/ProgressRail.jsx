@@ -2,26 +2,22 @@ import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from './ui/t
 import { LockOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { groupBySection, hasSections } from '@/lib/sections';
+import { initials } from '@/lib/initials';
 
 const STATUS_STYLES = {
-  done: { className: 'bg-brutal-green text-brutal-dark', label: 'done with step' },
-  pending_review: { className: 'bg-brutal-cyan text-brutal-dark', label: 'awaiting review' },
-  available: { className: 'bg-brutal-ink text-brutal-bg', label: 'in progress' },
-  locked: { className: 'bg-neutral-300 text-brutal-ink', label: 'not started' },
+  done: { className: 'bg-done-soft text-done ring-done', dot: 'bg-done', label: 'done with step' },
+  pending_review: { className: 'bg-review-soft text-review ring-review', dot: 'bg-review', label: 'awaiting review' },
+  available: { className: 'bg-surface text-ink ring-ink', dot: 'bg-ink', label: 'in progress' },
+  locked: { className: 'bg-sunken text-ink-3 ring-locked', dot: 'bg-locked', label: 'not started' },
 };
 // Mirrors FLAG_MAX_ATTEMPTS of the backend, like the QCM threshold below.
 const FLAG_LOCK_AT = 5;
-const HELP_STYLE = { className: 'bg-brutal-orange text-brutal-dark', label: 'needs help' };
-const QCM_STYLE = { className: 'bg-brutal-red text-brutal-dark', label: 'failed a QCM twice' };
-const FLAG_STYLE = { className: 'bg-brutal-red text-brutal-dark', label: 'locked out of a flag' };
+const HELP_STYLE = { className: 'bg-help-soft text-help ring-help', dot: 'bg-help', label: 'needs help' };
+const QCM_STYLE = { className: 'bg-danger-soft text-danger ring-danger', dot: 'bg-danger', label: 'failed a QCM twice' };
+const FLAG_STYLE = { className: 'bg-danger-soft text-danger ring-danger', dot: 'bg-danger', label: 'locked out of a flag' };
 const LEGEND = [STATUS_STYLES.available, STATUS_STYLES.pending_review, HELP_STYLE, QCM_STYLE, FLAG_STYLE, STATUS_STYLES.done];
+const COLUMN_MIN = '3.5rem';
 
-function initials(name) {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return '?';
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return (words[0][0] + words[words.length - 1][0]).toUpperCase();
-}
 
 function currentPosition(progress) {
   const index = progress.findIndex((row) => row.status !== 'done');
@@ -45,7 +41,10 @@ function StudentDot({ student, stepIndex, row }) {
           <button
             type="button"
             aria-label={description}
-            className={cn('size-10 shrink-0 rounded-full border-3 border-brutal-line text-xs font-bold', style.className)}
+            className={cn(
+              'grid size-9 shrink-0 cursor-default place-items-center rounded-full text-xs font-semibold ring-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+              style.className,
+            )}
           >
             {initials(student.name)}
           </button>
@@ -56,29 +55,10 @@ function StudentDot({ student, stepIndex, row }) {
   );
 }
 
-const COLUMN_REM = 3.5;
-
-function SectionRow({ steps }) {
-  return (
-    <div className="flex min-w-full border-b-2 border-brutal-line">
-      {groupBySection(steps).map((group) => (
-        <div
-          key={group.key ?? 'unsorted'}
-          title={group.title ?? ''}
-          style={{ flexGrow: group.items.length, minWidth: `${group.items.length * COLUMN_REM}rem` }}
-          className="truncate border-r-2 border-brutal-line px-2 py-1 font-heading text-xs last:border-r-0"
-        >
-          {group.title}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function StepNumber({ step, number, onUnlockForAll }) {
-  const base = 'border-t-2 border-brutal-line py-1 text-center text-xs';
+  const base = 'flex h-7 items-center justify-center gap-1 rounded-chip font-mono text-xs text-ink-3';
   if (!step.hasSolution || !onUnlockForAll) {
-    return <span className={cn(base, 'opacity-70')} title={step.title}>{number}</span>;
+    return <span className={base} title={step.title}>{number}</span>;
   }
   function confirmUnlock() {
     if (globalThis.confirm(`Unlock the solution of "${step.title}" for everyone in this session?`)) onUnlockForAll(step);
@@ -88,11 +68,24 @@ function StepNumber({ step, number, onUnlockForAll }) {
       type="button"
       onClick={confirmUnlock}
       title={`${step.title}: unlock the solution for everyone`}
-      className={cn(base, 'flex items-center justify-center gap-1 cursor-pointer opacity-70 hover:bg-brutal-accent hover:text-brutal-dark hover:opacity-100')}
+      className={cn(base, 'cursor-pointer transition-colors duration-150 hover:bg-brand hover:text-on-brand focus-visible:outline-2 focus-visible:outline-focus')}
     >
-      <LockOpen className="size-3" aria-hidden="true" />
+      <LockOpen className="size-3" strokeWidth={1.5} aria-hidden="true" />
       {number}
     </button>
+  );
+}
+
+function Legend() {
+  return (
+    <ul aria-label="Legend" className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-2">
+      {LEGEND.map((item) => (
+        <li key={item.label} className="flex items-center gap-1.5">
+          <span className={cn('size-2 rounded-full', item.dot)} aria-hidden="true" />
+          {item.label}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -102,19 +95,39 @@ export default function ProgressRail({ workshop, studentsProgress, onUnlockForAl
     const { stepIndex, row } = currentPosition(progress);
     if (row) columns[stepIndex]?.push({ student, stepIndex, row });
   }
+  // The step where most of the class currently is gets a darker column.
+  const focusIndex = columns.reduce((best, dots, index) => (dots.length > columns[best].length ? index : best), 0);
+  const grid = { gridTemplateColumns: `repeat(${workshop.steps.length}, minmax(${COLUMN_MIN}, 1fr))` };
 
   return (
     <TooltipProvider>
-      <div className="flex flex-col gap-3">
-        <div className="overflow-x-auto border-3 border-brutal-line bg-brutal-surface">
-          {hasSections(workshop.steps) && <SectionRow steps={workshop.steps} />}
-          <div className="flex min-w-full">
+      <section aria-label="Class map" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2 className="text-lg font-semibold">Class map</h2>
+          <Legend />
+        </div>
+        <div className="overflow-x-auto">
+          <div className="grid gap-1.5" style={grid}>
+            {hasSections(workshop.steps) &&
+              groupBySection(workshop.steps).map((group) => (
+                <p
+                  key={group.key ?? 'unsorted'}
+                  title={group.title ?? ''}
+                  style={{ gridColumn: `span ${group.items.length}` }}
+                  className={cn('eyebrow truncate rounded-chip px-2.5 py-1.5', group.title && 'bg-sunken')}
+                >
+                  {group.title}
+                </p>
+              ))}
             {workshop.steps.map((step, index) => (
               <div
                 key={step.id}
-                className="flex min-w-14 flex-1 flex-col border-r-2 border-dashed border-brutal-line/20 last:border-r-0"
+                className={cn(
+                  'flex min-h-56 flex-col gap-2 rounded-[14px] p-1.5',
+                  index === focusIndex && columns[index].length > 0 ? 'bg-sunken' : 'bg-canvas',
+                )}
               >
-                <div className="flex min-h-20 flex-1 flex-wrap content-center items-center justify-center gap-1.5 p-2">
+                <div className="flex flex-1 flex-wrap-reverse content-start items-end justify-center gap-1.5 pt-1">
                   {columns[index].map((dot) => (
                     <StudentDot key={dot.student.id} {...dot} />
                   ))}
@@ -124,15 +137,13 @@ export default function ProgressRail({ workshop, studentsProgress, onUnlockForAl
             ))}
           </div>
         </div>
-        <ul aria-label="Legend" className="flex flex-wrap gap-4 text-xs">
-          {LEGEND.map((item) => (
-            <li key={item.label} className="flex items-center gap-1.5">
-              <span className={cn('size-3 rounded-full border-2 border-brutal-line', item.className)} aria-hidden="true" />
-              {item.label}
-            </li>
-          ))}
-        </ul>
-      </div>
+        {onUnlockForAll && workshop.steps.some((step) => step.hasSolution) && (
+          <p className="flex items-start gap-2 text-xs text-ink-3">
+            <LockOpen className="mt-px size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            Click a step number with a lock to unlock its solution for the whole class. Hover an avatar for name, step and status.
+          </p>
+        )}
+      </section>
     </TooltipProvider>
   );
 }

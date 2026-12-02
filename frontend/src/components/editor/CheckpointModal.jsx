@@ -1,18 +1,12 @@
 import { useState } from 'react';
-import { CircleDot, Flag, ListChecks, MessageSquare, Plus, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import Modal from '../Modal';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { CHECK_TYPES } from './checkTypes';
 import { cn } from '@/lib/utils';
-
-const TYPES = [
-  { id: 'checkpoint', label: 'Checkpoint', Icon: ListChecks, help: 'You approve before they move on.' },
-  { id: 'question', label: 'Question', Icon: MessageSquare, help: 'Free answer, they move on.' },
-  { id: 'qcm', label: 'QCM', Icon: CircleDot, help: 'Graded automatically.' },
-  { id: 'flag', label: 'Flag', Icon: Flag, help: 'They paste the flag of ./check.' },
-];
 
 // Stable keys so React keeps each choice's input (focus, cursor) when another one is removed.
 let lastChoiceKey = 0;
@@ -47,8 +41,9 @@ function promptLabel(type) {
   return 'Question';
 }
 
-export default function CheckpointModal({ step, onClose, onSave }) {
-  const [type, setType] = useState(step.questionType ?? 'checkpoint');
+// initialType preselects a type (picked in the settings pane); defaults to the saved one.
+export default function CheckpointModal({ step, initialType, onClose, onSave }) {
+  const [type, setType] = useState(initialType ?? step.questionType ?? 'checkpoint');
   const [prompt, setPrompt] = useState(step.questionPrompt ?? '');
   const [choices, setChoices] = useState(() => savedChoices(step));
   const [rightIndex, setRightIndex] = useState(() => savedChoices(step).findIndex((choice) => choice.text === step.questionAnswer));
@@ -83,7 +78,7 @@ export default function CheckpointModal({ step, onClose, onSave }) {
     <Modal open onClose={onClose} title={step.questionType ? 'Edit the checkpoint' : 'Add a checkpoint'} size="wide">
       <form onSubmit={save} className="flex flex-col gap-4">
         <div role="radiogroup" aria-label="Check type" className="grid gap-2 sm:grid-cols-2">
-          {TYPES.map(({ id, label, Icon, help }) => (
+          {CHECK_TYPES.map(({ id, label, Icon, help, text }) => (
             <button
               key={id}
               type="button"
@@ -91,49 +86,49 @@ export default function CheckpointModal({ step, onClose, onSave }) {
               aria-checked={type === id}
               onClick={() => setType(id)}
               className={cn(
-                'flex flex-col items-start gap-1 border-2 border-brutal-line p-3 text-left cursor-pointer',
-                type === id ? 'translate-x-0.5 translate-y-0.5 bg-brutal-accent text-brutal-dark' : 'bg-brutal-surface shadow-brutal-sm',
+                'flex cursor-pointer items-start gap-3 rounded-field p-3 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus',
+                type === id ? 'bg-sunken ring-2 ring-inverse' : 'bg-surface ring-1 ring-line hover:bg-hover',
               )}
             >
-              <span className="flex items-center gap-1.5 font-heading">
-                <Icon className="size-4" aria-hidden="true" />
-                {label}
+              <Icon className={cn('mt-0.5 size-4 shrink-0', text)} strokeWidth={1.5} aria-hidden="true" />
+              <span className="flex flex-col gap-0.5">
+                <span className="text-sm font-medium">{label}</span>
+                <span className="text-xs text-ink-3">{help}</span>
               </span>
-              <span className="text-xs">{help}</span>
             </button>
           ))}
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor="check-prompt">
             {promptLabel(type)}
           </Label>
           <Input id="check-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} />
-          {type === 'checkpoint' && <p className="text-xs opacity-70">Leave it empty for a simple "I'm done" button.</p>}
+          {type === 'checkpoint' && <p className="text-xs text-ink-3">Leave it empty for a simple "I'm done" button.</p>}
         </div>
         {type === 'flag' && (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1.5">
             <Label htmlFor="check-exo">Exercise id used by the checker</Label>
             <Input id="check-exo" value={exoId} placeholder="02" onChange={(e) => setExoId(e.target.value)} />
-            <p className="text-xs opacity-70">The workshop needs a slug (in its info) for the flag to be checked.</p>
+            <p className="text-xs text-ink-3">The workshop needs a slug (in its info) for the flag to be checked.</p>
           </div>
         )}
         {type === 'qcm' && (
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-semibold">Choices (select the right answer)</legend>
+            <legend className="mb-1 text-sm font-medium">Choices (select the right answer)</legend>
             <RadioGroup value={String(rightIndex)} onValueChange={(value) => setRightIndex(Number(value))} className="flex flex-col gap-2">
               {choices.map((choice, index) => (
                 <div key={choice.key} className="flex items-center gap-2">
-                  <RadioGroupItem value={String(index)} aria-label={`Choice ${index + 1} is the right answer`} className="rounded-none" />
+                  <RadioGroupItem value={String(index)} aria-label={`Choice ${index + 1} is the right answer`} />
                   <Input
                     aria-label={`Choice ${index + 1}`}
                     value={choice.text}
                     onChange={(e) => setChoice(index, e.target.value)}
-                    className={cn(rightIndex === index && 'bg-brutal-green text-brutal-dark')}
+                    className={cn(rightIndex === index && 'bg-done-soft ring-done/40')}
                   />
                   <Button
                     type="button"
                     size="icon-xs"
-                    variant="neutral"
+                    variant="ghost"
                     aria-label={`Remove choice ${index + 1}`}
                     disabled={choices.length <= 2}
                     onClick={() => removeChoice(index)}
@@ -143,7 +138,7 @@ export default function CheckpointModal({ step, onClose, onSave }) {
                 </div>
               ))}
             </RadioGroup>
-            <Button type="button" size="xs" variant="neutral" className="self-start" onClick={() => setChoices([...choices, newChoice()])}>
+            <Button type="button" size="xs" variant="secondary" className="self-start" onClick={() => setChoices([...choices, newChoice()])}>
               <Plus aria-hidden="true" />
               Add a choice
             </Button>
@@ -151,9 +146,9 @@ export default function CheckpointModal({ step, onClose, onSave }) {
             <Input id="check-feedback" value={feedback} onChange={(e) => setFeedback(e.target.value)} />
           </fieldset>
         )}
-        {error && <p role="alert" className="text-sm text-brutal-red">{error}</p>}
-        <div className="flex justify-end gap-2 border-t-2 border-brutal-line pt-3">
-          <Button type="button" variant="neutral" onClick={onClose}>Cancel</Button>
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        <div className="flex justify-end gap-2 border-t border-line pt-4">
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save checkpoint'}</Button>
         </div>
       </form>

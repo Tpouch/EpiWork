@@ -13,8 +13,8 @@ unless explicitly asked.
 
 - **Package manager**: pnpm
 - **Backend**: Node.js + Express, Prisma ORM, SQLite
-- **Frontend**: React + Vite, Tailwind CSS v4 + shadcn/ui on Base UI (neo-brutalist
-  "brutal" theme, light/dark), lucide-react icons, react-router-dom
+- **Frontend**: React + Vite, Tailwind CSS v4 + shadcn/ui on Base UI ("Soft Structuralism"
+  theme, light/dark, Geist fonts), lucide-react icons, react-router-dom
 - **Tests**: Jest on the backend only (progress state machine + middleware unit tests).
   No automated frontend or E2E tests: the frontend is verified by manual click-through.
 
@@ -62,7 +62,7 @@ backend/
 frontend/
   src/
     main.jsx                # Router + global CSS import
-    index.css               # Tailwind + brutal theme tokens (light and .dark)
+    index.css               # Tailwind + theme tokens (light and .dark)
     api/                    # the ONLY place that calls fetch
     pages/                  # one component per route
     components/             # reusable UI pieces
@@ -187,17 +187,27 @@ request -> middleware -> route -> service -> Prisma -> SQLite
 
 ## 5. Frontend conventions
 
-### Brutal theme (Tailwind v4 + shadcn/ui)
+### Theme (Tailwind v4 + shadcn/ui)
 
 - Style with Tailwind utility classes. Combine conditional classes with `cn()` from
   `@/lib/utils`. No CSS modules, no inline hex colors.
-- The theme lives in `src/index.css` (`@theme` block): `brutal-*` color tokens
-  (`bg`, `surface`, `field`, `ink`, `line`, `dark`, `accent`, `orange`, `cyan`, `green`,
-  `pink`, `red`), `shadow-brutal-*`, square corners, and the Anton (headings, uppercase)
-  and IBM Plex Sans fonts. Use these tokens; do not hardcode colors.
+- The theme lives in `src/index.css` (`@theme` block) and mirrors the Figma file
+  (Brandkit and Components pages): semantic color tokens (`canvas`, `surface`, `raised`,
+  `sunken`, `hover`, `inverse`, `ink`, `ink-2`, `ink-3`, `on-inverse`, `on-brand`, `line`,
+  `line-strong`, `hairline`, `shell`, `brand`, `brand-soft`, `brand-ink`, and the status
+  colors `help`, `review`, `done`, `danger`, `warning`, `info`, each with a `-soft` variant),
+  radii (`rounded-chip`, `-field`, `-panel`, `-card`, `-shell`, `-pill`), shadows (`shadow-e1`,
+  `e2`, `e3`, `bezel`) and the `eyebrow` utility. Use these tokens; do not hardcode colors.
+- Fonts: Geist (`font-sans`, default), Geist Mono (`font-mono`, codes, counts, step numbers),
+  Instrument Serif italic (`font-serif`) for at most one accent word per screen.
 - Dark theme: `lib/theme.js` toggles the `dark` class on `<html>` and `.dark` in
-  `index.css` redefines the tokens. Any new token must work in both themes.
-  `brutal-dark` never flips: use it for text on colored surfaces.
+  `index.css` redefines the tokens. Any new token must work in both themes. Adding the
+  `dark` class to a subtree renders that part dark (hero banners, projector view).
+  `on-brand` never flips: use it for text on the brand color. `lib/accent.js` sets `brand`
+  from the user's accent preference.
+- Buttons are pills; a key forward action may end with `ButtonNub`. Use `Card variant="bezel"`
+  (double bezel) for hero or summary cards, `PageHeader` at the top of each page and
+  `Segmented` for filters. Icons are lucide at stroke 1.5.
 - Signal colors for progress (help, review, done) are in `src/theme.js`; reuse them.
 - Prefer the shadcn primitives in `components/ui/` (`Button`, `Card`, `Badge`, `Input`,
   `Select`, `Tooltip`, etc., built on `@base-ui/react`) and the app's own `Modal`

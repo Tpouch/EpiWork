@@ -1,35 +1,74 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { LayoutGrid } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 import WorkshopCard from '../../components/WorkshopCard';
 import ProgressBar from '../../components/ProgressBar';
+import { buttonVariants } from '../../components/ui/button';
+import { Segmented } from '../../components/ui/segmented';
 import { formatShortDate } from '@/lib/formatTime';
 import { api } from '../../api';
+import EmptyState from '../../components/EmptyState';
+
+const FILTERS = {
+  all: () => true,
+  progress: (workshop) => !workshop.finished,
+  finished: (workshop) => workshop.finished,
+};
+
+function filterOptions(workshops) {
+  const count = (key) => workshops.filter(FILTERS[key]).length;
+  return [
+    { value: 'all', label: 'All', count: workshops.length },
+    { value: 'progress', label: 'In progress', count: count('progress') },
+    { value: 'finished', label: 'Finished', count: count('finished') },
+  ];
+}
+
+function NoWorkshops() {
+  return (
+    <EmptyState
+      icon={LayoutGrid}
+      title="No workshops yet"
+      text="You haven't joined a workshop yet."
+      className="bg-transparent ring-0 py-16"
+      action={
+        <Link to="/" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>Join one with a code</Link>
+      }
+    />
+  );
+}
 
 export default function MyWorkshops() {
   const [workshops, setWorkshops] = useState(null);
   const [error, setError] = useState('');
+  const [filter, setFilter] = useState('all');
   const navigate = useNavigate();
 
   useEffect(() => {
     api.myWorkshops().then(setWorkshops).catch((err) => setError(err.message));
   }, []);
 
+  const shown = workshops?.filter(FILTERS[filter]) ?? [];
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <h2 className="text-3xl font-heading">My workshops</h2>
-        <p className="text-sm opacity-70">Every workshop you joined, newest first.</p>
-      </div>
-      {error && <p role="alert" className="text-brutal-red">{error}</p>}
-      {!workshops && !error && <p>Loading...</p>}
-      {workshops?.length === 0 && (
-        <p className="opacity-70">
-          You haven't joined a workshop yet. <Link to="/" className="underline">Join one with a code</Link>.
-        </p>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow="Student"
+        title="My workshops"
+        description="Every workshop you joined, newest first."
+        actions={workshops?.length > 0 && (
+          <Segmented label="Filter workshops" options={filterOptions(workshops)} value={filter} onChange={setFilter} />
+        )}
+      />
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {!workshops && !error && <p className="text-sm text-ink-3">Loading...</p>}
+      {workshops?.length === 0 && <NoWorkshops />}
+      {workshops?.length > 0 && shown.length === 0 && (
+        <p className="py-10 text-center text-sm text-ink-3">No workshop matches this filter.</p>
       )}
-      {workshops?.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {workshops.map((workshop) => (
+      {shown.length > 0 && (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {shown.map((workshop) => (
             <WorkshopCard
               key={workshop.id}
               workshop={workshop}

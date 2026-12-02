@@ -2,21 +2,30 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+// variant="bezel": the card sits in a thin translucent shell (double bezel), for hero or summary cards.
 function Card({
   className,
   size = "default",
+  variant = "default",
   ...props
 }) {
-  return (
+  const card = (
     <div
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card rounded-base flex flex-col shadow-shadow border-2 gap-(--card-spacing) py-(--card-spacing) border-border bg-background text-foreground font-base [--card-spacing:--spacing(6)] data-[size=sm]:[--card-spacing:--spacing(4)]",
-        className,
+        "group/card flex flex-col gap-(--card-spacing) rounded-card bg-surface py-(--card-spacing) text-ink [--card-spacing:--spacing(6)] data-[size=sm]:[--card-spacing:--spacing(4)]",
+        variant === "bezel" ? "shadow-[var(--shadow-bezel),var(--shadow-e1)]" : "ring-1 ring-line",
+        variant === "default" && className,
       )}
       {...props}
     />
+  )
+  if (variant !== "bezel") return card
+  return (
+    <div data-slot="card-shell" className={cn("rounded-shell bg-shell p-1.5 ring-1 ring-hairline", className)}>
+      {card}
+    </div>
   )
 }
 
@@ -43,7 +52,7 @@ function CardTitle({
   return (
     <div
       data-slot="card-title"
-      className={cn("font-heading leading-none", className)}
+      className={cn("text-base font-semibold leading-snug tracking-tight", className)}
       {...props}
     />
   )
@@ -56,7 +65,7 @@ function CardDescription({
   return (
     <div
       data-slot="card-description"
-      className={cn("text-sm font-base", className)}
+      className={cn("text-sm text-ink-2", className)}
       {...props}
     />
   )

@@ -5,16 +5,16 @@ import { cn } from '@/lib/utils';
 export default function HelpButton({ requested, disabled, onClick }) {
   return (
     <Button
-      variant="neutral"
+      variant="secondary"
       onClick={onClick}
       disabled={disabled || requested}
       className={cn(
-        'border-brutal-orange text-brutal-ink',
-        requested && 'border-brutal-line bg-brutal-orange text-brutal-dark disabled:opacity-100 data-disabled:opacity-100',
+        '[&_svg]:text-help',
+        requested && 'bg-help-soft text-help ring-help/30 disabled:opacity-100 data-disabled:opacity-100',
       )}
     >
       <LifeBuoy aria-hidden="true" />
-      {requested ? 'Help requested' : 'I need help'}
+      {requested ? 'Help requested' : 'Ask for help'}
     </Button>
   );
 }
