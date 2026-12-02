@@ -1,16 +1,16 @@
-import { Check, CircleHelp, LockOpen, MessageSquare, TriangleAlert } from 'lucide-react';
+import { Check, CircleHelp, Flag, LockOpen, MessageSquare, TriangleAlert } from 'lucide-react';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
 import { formatTime } from '@/lib/formatTime';
 import { useAsyncAction } from '@/lib/useAsyncAction';
 
 const KINDS = {
-  help: { Icon: CircleHelp, color: 'var(--color-brutal-orange)', action: 'Mark resolved', closedLabel: 'resolved' },
-  qcm: { Icon: TriangleAlert, color: 'var(--color-brutal-red)', action: 'Mark resolved', closedLabel: 'resolved' },
-  flag: { Icon: TriangleAlert, color: 'var(--color-brutal-red)', action: 'Unlock', closedLabel: 'unlocked' },
-  review: { Icon: MessageSquare, color: 'var(--color-brutal-cyan)', action: 'Approve', closedLabel: 'approved' },
-  answer: { Icon: MessageSquare, color: 'var(--color-brutal-pink)' },
-  done: { Icon: Check, color: 'var(--color-brutal-green)' },
+  help: { Icon: CircleHelp, tone: 'bg-help-soft text-help', action: 'Mark resolved', closedLabel: 'resolved' },
+  qcm: { Icon: TriangleAlert, tone: 'bg-danger-soft text-danger', action: 'Mark resolved', closedLabel: 'resolved' },
+  flag: { Icon: Flag, tone: 'bg-danger-soft text-danger', action: 'Unlock', closedLabel: 'unlocked' },
+  review: { Icon: MessageSquare, tone: 'bg-review-soft text-review', action: 'Approve', closedLabel: 'approved' },
+  answer: { Icon: MessageSquare, tone: 'bg-info-soft text-info' },
+  done: { Icon: Check, tone: 'bg-done-soft text-done' },
 };
 
 function kindOf(event) {
@@ -40,50 +40,46 @@ function detailsOf(event, kind) {
 
 export default function ActivityCard({ event, onAction, onUnlockSolution }) {
   const kind = kindOf(event);
-  const { Icon, color, action } = KINDS[kind];
+  const { Icon, tone, action } = KINDS[kind];
   const { busy, error, run } = useAsyncAction(onAction);
   const unlock = useAsyncAction(onUnlockSolution);
+  const canUnlock = kind === 'help' && event.open && event.step?.hasSolution;
   return (
     <article
       className={cn(
-        'grid grid-cols-[2rem_1fr_auto] items-start gap-3 border-2 border-l-6 border-brutal-line bg-brutal-surface p-3 shadow-brutal-sm',
+        'grid grid-cols-[2.25rem_1fr_auto] items-start gap-x-3.5 rounded-card bg-surface p-4 ring-1 ring-line',
         event.closedAt && 'opacity-60',
       )}
-      style={{ borderLeftColor: color }}
     >
-      <span
-        aria-hidden="true"
-        className="grid size-8 place-items-center border-2 border-brutal-line text-brutal-dark"
-        style={{ background: color }}
-      >
-        <Icon className="size-4" />
+      <span aria-hidden="true" className={cn('grid size-9 place-items-center rounded-full', tone)}>
+        <Icon className="size-[18px]" strokeWidth={1.5} />
       </span>
-      <div className="min-w-0">
-        <p className="text-sm font-bold">{titleOf(event, kind)}</p>
-        <p className="text-xs opacity-70">{detailsOf(event, kind)}</p>
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="text-sm font-semibold">{titleOf(event, kind)}</p>
+        <p className="text-xs text-ink-3">{detailsOf(event, kind)}</p>
         {event.answer && (
-          <blockquote className="mt-2 border-2 border-brutal-line bg-brutal-field px-2.5 py-1.5 text-sm break-words">
+          <blockquote className="mt-2 rounded-field bg-sunken px-3 py-2.5 font-mono text-[13px] leading-relaxed break-words text-ink-2">
             {kind === 'qcm' ? `Last answer: ${event.answer}` : event.answer}
           </blockquote>
         )}
-        {(error || unlock.error) && <p role="alert" className="mt-2 text-xs text-brutal-red">{error || unlock.error}</p>}
-      </div>
-      <div className="flex flex-col items-end gap-1.5">
-        <time dateTime={new Date(event.createdAt).toISOString()} className="text-xs tabular-nums opacity-70">
-          {formatTime(event.createdAt)}
-        </time>
         {event.open && (
-          <Button size="xs" disabled={busy} onClick={() => run(event)}>
-            {action}
-          </Button>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <Button size="xs" disabled={busy} onClick={() => run(event)}>
+              {action}
+            </Button>
+            {canUnlock && (
+              <Button size="xs" variant="secondary" disabled={busy || unlock.busy} onClick={() => unlock.run(event)}>
+                <LockOpen aria-hidden="true" />
+                Unlock solution
+              </Button>
+            )}
+          </div>
         )}
-        {kind === 'help' && event.open && event.step?.hasSolution && (
-          <Button size="xs" variant="neutral" disabled={busy || unlock.busy} onClick={() => unlock.run(event)}>
-                    <LockOpen aria-hidden="true" />
-                    Unlock solution
-                  </Button>
-                )}
+        {(error || unlock.error) && <p role="alert" className="mt-1 text-xs text-danger">{error || unlock.error}</p>}
       </div>
+      <time dateTime={new Date(event.createdAt).toISOString()} className="font-mono text-xs text-ink-3 tabular-nums">
+        {formatTime(event.createdAt)}
+      </time>
     </article>
   );
 }
