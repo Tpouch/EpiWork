@@ -13,7 +13,7 @@ export function PasswordInput(props) {
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? 'Hide password' : 'Show password'}
         aria-pressed={visible}
-        className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center"
+        className="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center text-ink-3 hover:text-ink"
       >
         <Icon className="size-4" aria-hidden="true" />
       </button>
