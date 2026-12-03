@@ -6,7 +6,7 @@ const {
 const { findSessionByToken } = require('../accounts/accounts');
 const { isAllowedRedirectUri } = require('./redirectAllowList');
 
-const TOKEN_LIFETIME_SECONDS = 3600;
+const BEARER_EXPIRY_SECONDS = 3600;
 
 async function findClient(prisma, clientId) {
   const row = await prisma.oAuthClient.findUnique({ where: { clientId }, select: { info: true } });
@@ -64,7 +64,8 @@ function createOAuthProvider({ prisma, codes, renderAuthorizePage }) {
         token,
         clientId: 'epiwork',
         scopes: [],
-        expiresAt: Math.floor(Date.now() / 1000) + TOKEN_LIFETIME_SECONDS,
+        // The SDK bearer middleware requires a numeric expiresAt; the real lifetime is the session's.
+        expiresAt: Math.floor(Date.now() / 1000) + BEARER_EXPIRY_SECONDS,
         extra: { userId: session.user.id },
       };
     },

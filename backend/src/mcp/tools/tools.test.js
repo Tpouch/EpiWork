@@ -104,4 +104,27 @@ describe('MCP workshop tools', () => {
       content: [{ type: 'text', text: 'Workshop not found.' }],
     });
   });
+
+  it('registerTools maps a duplicate slug to a message', async () => {
+    const other = await run('create_workshop', { title: 'Other' });
+    await run('update_workshop', { workshopId: other.id, slug: 'taken' });
+    const registerTool = jest.fn();
+    registerTools({ registerTool }, prisma);
+    const callback = registerTool.mock.calls.find(([name]) => name === 'update_workshop')[2];
+    expect(await callback({ workshopId: workshop.id, slug: 'taken' })).toEqual({
+      isError: true,
+      content: [{ type: 'text', text: 'Another workshop already uses this slug.' }],
+    });
+  });
+
+  it('registerTools hides unexpected errors', async () => {
+    const registerTool = jest.fn();
+    const brokenPrisma = { workshop: { findMany: () => { throw new Error('/secret/path.js boom'); } } };
+    registerTools({ registerTool }, brokenPrisma);
+    const callback = registerTool.mock.calls.find(([name]) => name === 'list_workshops')[2];
+    expect(await callback({})).toEqual({
+      isError: true,
+      content: [{ type: 'text', text: 'Unexpected error.' }],
+    });
+  });
 });

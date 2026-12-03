@@ -20,8 +20,7 @@ function wrap(prisma, handler) {
       return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
     } catch (err) {
       const message = errorMessage(err);
-      if (!message) throw err;
-      return { isError: true, content: [{ type: 'text', text: message }] };
+      return { isError: true, content: [{ type: 'text', text: message ?? 'Unexpected error.' }] };
     }
   };
 }

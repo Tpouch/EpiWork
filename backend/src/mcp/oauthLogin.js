@@ -6,6 +6,22 @@ const { renderLoginPage } = require('./loginPage');
 const FIELD_NAMES = ['client_id', 'redirect_uri', 'code_challenge', 'state'];
 const LOGIN_PAGE_HEADERS = { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' };
 const NOT_ADMIN_MESSAGE = 'Seuls les comptes admin peuvent connecter Claude.';
+const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+// Same rule as the SDK's /authorize (RFC 8252 section 7.3): loopback clients may change port.
+function redirectUriMatches(requested, registered) {
+  if (requested === registered) return true;
+  if (!URL.canParse(requested) || !URL.canParse(registered)) return false;
+  const req = new URL(requested);
+  const reg = new URL(registered);
+  return (
+    LOOPBACK_HOSTS.includes(req.hostname) &&
+    req.protocol === reg.protocol &&
+    req.hostname === reg.hostname &&
+    req.pathname === reg.pathname &&
+    req.search === reg.search
+  );
+}
 
 function createOAuthLoginRouter({ prisma, codes }) {
   const router = express.Router();
@@ -13,7 +29,7 @@ function createOAuthLoginRouter({ prisma, codes }) {
   router.post('/api/oauth/login', express.urlencoded({ extended: false }), async (req, res) => {
     const fields = Object.fromEntries(FIELD_NAMES.map((name) => [name, String(req.body?.[name] ?? '')]));
     const client = await findClient(prisma, fields.client_id);
-    if (!fields.code_challenge || !client || !client.redirect_uris.includes(fields.redirect_uri)) {
+    if (!fields.code_challenge || !client || !client.redirect_uris.some((registered) => redirectUriMatches(fields.redirect_uri, registered))) {
       return res.status(400).type('text').send('Invalid authorization request.');
     }
 

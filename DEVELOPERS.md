@@ -256,6 +256,8 @@ The route files in `backend/src/routes/` are the reference for exact payloads.
 
 When `PUBLIC_URL` is set, the backend exposes an MCP endpoint at `<PUBLIC_URL>/api/mcp` so admins can edit workshops from Claude. It is protected by OAuth: Claude registers itself, sends the admin to a login page served by EpiWork, and receives a token tied to an admin session. Students are refused. The OAuth routes (`/authorize`, `/token`, `/register`, `/.well-known/...`) sit at the root, which is why the Vite dev server proxies them to the backend.
 
+`PUBLIC_URL` must be an origin only (no path), and HTTPS unless the host is `localhost` or `127.0.0.1`; otherwise the backend refuses to start.
+
 - **claude.ai**: Settings, Connectors, Add custom connector, then enter `<PUBLIC_URL>/api/mcp`. `PUBLIC_URL` must be an HTTPS address claude.ai can reach.
 - **Claude Code**: `claude mcp add --transport http epiwork <PUBLIC_URL>/api/mcp`.
 - Active workshops are read-only for the MCP: edits to a workshop that is live are refused.

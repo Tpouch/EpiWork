@@ -80,6 +80,22 @@ describe('OAuth login route', () => {
     expect(res.headers.get('location')).toBeNull();
   });
 
+  it('accepts a loopback redirect_uri on another port', async () => {
+    await prisma.oAuthClient.create({
+      data: { clientId: 'c2', info: JSON.stringify({ client_id: 'c2', redirect_uris: ['http://localhost:9999/cb'] }) },
+    });
+    const res = await post({ client_id: 'c2', redirect_uri: 'http://localhost:8888/cb' });
+    expect(res.status).toBe(302);
+    const location = new URL(res.headers.get('location'));
+    expect(location.origin + location.pathname).toBe('http://localhost:8888/cb');
+    expect(codes.peek(location.searchParams.get('code')).redirectUri).toBe('http://localhost:8888/cb');
+  });
+
+  it('refuses a loopback redirect_uri with another path', async () => {
+    const res = await post({ client_id: 'c2', redirect_uri: 'http://localhost:8888/other' });
+    expect(res.status).toBe(400);
+  });
+
   it('refuses an unknown client_id', async () => {
     const res = await post({ client_id: 'nope' });
     expect(res.status).toBe(400);
