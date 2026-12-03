@@ -15,4 +15,10 @@ describe('login page', () => {
       expect(html).toContain(`<input type="hidden" name="${name}" value="${value}">`);
     }
   });
+
+  it('escapes a hidden value that tries to break out of its attribute', () => {
+    const html = renderLoginPage({ redirectHost: 'claude.ai', fields: { ...fields, state: '"><script>x</script>' } });
+    expect(html).toContain('value="&quot;&gt;&lt;script&gt;x&lt;/script&gt;"');
+    expect(html).not.toContain('<script>x');
+  });
 });

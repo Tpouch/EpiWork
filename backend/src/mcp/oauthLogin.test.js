@@ -64,6 +64,8 @@ describe('OAuth login route', () => {
     const res = await post({ password: 'nope' });
     expect(res.status).toBe(401);
     expect(await res.text()).toContain('name="client_id" value="c1"');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('x-frame-options')).toBe('DENY');
   });
 
   it('refuses a student and closes the session it opened', async () => {
@@ -81,5 +83,16 @@ describe('OAuth login route', () => {
   it('refuses an unknown client_id', async () => {
     const res = await post({ client_id: 'nope' });
     expect(res.status).toBe(400);
+  });
+
+  it('refuses a missing code_challenge', async () => {
+    const res = await post({ code_challenge: '' });
+    expect(res.status).toBe(400);
+  });
+
+  it('answers 400 to a POST without a form body', async () => {
+    const res = await fetch(`${base}/api/oauth/login`, { method: 'POST', redirect: 'manual' });
+    expect(res.status).toBe(400);
+    expect(await res.text()).toBe('Invalid authorization request.');
   });
 });

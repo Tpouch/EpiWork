@@ -35,7 +35,7 @@ function createOAuthProvider({ prisma, codes, renderAuthorizePage }) {
     },
 
     async authorize(client, params, res) {
-      res.type('html').send(renderAuthorizePage(client, params));
+      res.set({ 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' }).type('html').send(renderAuthorizePage(client, params));
     },
 
     async challengeForAuthorizationCode(client, code) {

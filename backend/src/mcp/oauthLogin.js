@@ -4,20 +4,21 @@ const { findClient } = require('./oauthProvider');
 const { renderLoginPage } = require('./loginPage');
 
 const FIELD_NAMES = ['client_id', 'redirect_uri', 'code_challenge', 'state'];
+const LOGIN_PAGE_HEADERS = { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' };
 const NOT_ADMIN_MESSAGE = 'Seuls les comptes admin peuvent connecter Claude.';
 
 function createOAuthLoginRouter({ prisma, codes }) {
   const router = express.Router();
 
   router.post('/api/oauth/login', express.urlencoded({ extended: false }), async (req, res) => {
-    const fields = Object.fromEntries(FIELD_NAMES.map((name) => [name, String(req.body[name] ?? '')]));
+    const fields = Object.fromEntries(FIELD_NAMES.map((name) => [name, String(req.body?.[name] ?? '')]));
     const client = await findClient(prisma, fields.client_id);
-    if (!client || !client.redirect_uris.includes(fields.redirect_uri)) {
+    if (!fields.code_challenge || !client || !client.redirect_uris.includes(fields.redirect_uri)) {
       return res.status(400).type('text').send('Invalid authorization request.');
     }
 
     const showError = (status, error) =>
-      res.status(status).type('html').send(
+      res.status(status).set(LOGIN_PAGE_HEADERS).type('html').send(
         renderLoginPage({
           clientName: client.client_name,
           redirectHost: new URL(fields.redirect_uri).host,
@@ -28,7 +29,7 @@ function createOAuthLoginRouter({ prisma, codes }) {
 
     let session;
     try {
-      session = await login(prisma, { email: String(req.body.email ?? ''), password: String(req.body.password ?? '') });
+      session = await login(prisma, { email: String(req.body?.email ?? ''), password: String(req.body?.password ?? '') });
     } catch (err) {
       if (err instanceof AccountError) return showError(401, err.message);
       throw err;
