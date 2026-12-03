@@ -9,6 +9,7 @@ const {
   canDeleteAccount,
   canChangeRole,
   isStaff,
+  microsoftSignInKind,
 } = require('./rules');
 
 describe('validatePassword', () => {
@@ -148,5 +149,31 @@ describe('isStaff', () => {
   test('is false for a student or an unknown role', () => {
     expect(isStaff('student')).toBe(false);
     expect(isStaff(undefined)).toBe(false);
+  });
+});
+
+describe('microsoftSignInKind', () => {
+  test('logs an existing student in', () => {
+    expect(microsoftSignInKind({ role: 'student' }, 'lea.martin@epitech.eu')).toBe('login');
+  });
+
+  test('logs an existing teacher in whatever the email domain', () => {
+    expect(microsoftSignInKind({ role: 'teacher' }, 'tina@gmail.com')).toBe('login');
+  });
+
+  test('sends an admin to the password form', () => {
+    expect(microsoftSignInKind({ role: 'admin' }, 'sam@epitech.eu')).toBe('ADMIN_USE_PASSWORD');
+  });
+
+  test('creates an unknown @epitech.eu account', () => {
+    expect(microsoftSignInKind(null, 'lea.martin@epitech.eu')).toBe('create');
+  });
+
+  test('refuses an unknown account outside @epitech.eu', () => {
+    expect(microsoftSignInKind(null, 'lea@gmail.com')).toBe('NOT_EPITECH_ACCOUNT');
+  });
+
+  test('refuses an unknown account on a look-alike domain', () => {
+    expect(microsoftSignInKind(null, 'lea@notepitech.eu')).toBe('NOT_EPITECH_ACCOUNT');
   });
 });

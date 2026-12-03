@@ -2,6 +2,7 @@ const prisma = require('../db');
 const { hashPassword } = require('./passwords');
 const {
   login,
+  loginWithMicrosoft,
   startSession,
   logout,
   findSessionByToken,
@@ -127,6 +128,37 @@ describe('accounts: authentication', () => {
     const { sessionId } = await findSessionByToken(prisma, token);
     await logout(prisma, sessionId);
     expect(await findSessionByToken(prisma, token)).toBeNull();
+  });
+
+  test('loginWithMicrosoft logs an existing teacher in with that role', async () => {
+    const tina = await createUser({ name: 'Tina Roux', email: 'tina@epitech.eu', role: 'teacher', password: null });
+    const { token, user } = await loginWithMicrosoft(prisma, { email: 'Tina@Epitech.eu', name: 'Someone Else' });
+    expect(user).toMatchObject({ id: tina.id, name: 'Tina Roux', role: 'teacher' });
+    expect((await findSessionByToken(prisma, token)).user.id).toBe(tina.id);
+  });
+
+  test('loginWithMicrosoft creates a student named from the claim', async () => {
+    const { user } = await loginWithMicrosoft(prisma, { email: 'lea.martin@epitech.eu', name: '  Léa Martin ' });
+    expect(user).toMatchObject({ name: 'Léa Martin', email: 'lea.martin@epitech.eu', role: 'student' });
+    expect(await prisma.user.count()).toBe(1);
+  });
+
+  test('loginWithMicrosoft names a student from the email without a name claim', async () => {
+    const { user } = await loginWithMicrosoft(prisma, { email: 'lea.martin@epitech.eu', name: undefined });
+    expect(user.name).toBe('Lea Martin');
+  });
+
+  test('loginWithMicrosoft refuses an admin with ADMIN_USE_PASSWORD', async () => {
+    await createUser();
+    await expect(loginWithMicrosoft(prisma, { email: 'sam@devgoblin.fr', name: 'Sam' }))
+      .rejects.toMatchObject({ status: 403, code: 'ADMIN_USE_PASSWORD' });
+    expect(await prisma.session.count()).toBe(0);
+  });
+
+  test('loginWithMicrosoft refuses an unknown non-Epitech email without creating it', async () => {
+    await expect(loginWithMicrosoft(prisma, { email: 'lea@gmail.com', name: 'Lea' }))
+      .rejects.toMatchObject({ status: 403, code: 'NOT_EPITECH_ACCOUNT' });
+    expect(await prisma.user.count()).toBe(0);
   });
 
   test('ensureDefaultAdmin does nothing without a password', async () => {

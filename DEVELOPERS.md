@@ -51,6 +51,12 @@ cp backend/.env.example .env
 | `DATABASE_URL` | yes | SQLite file, e.g. `file:./prisma/dev.db` (resolved from `backend/`). |
 | `ADMIN_PASSWORD` | yes | Initial password of the default admin `admin@devgoblin.fr`. Only used while that account has no password: once changed from "My account", the app wins over `.env`. |
 | `PORT` | no | API port, `4000` by default. |
+| `MICROSOFT_TENANT_ID` | for Microsoft sign-in | Directory (tenant) id of the Epitech Entra ID tenant. |
+| `MICROSOFT_CLIENT_ID` | for Microsoft sign-in | Application (client) id of the EpiWork app registration. |
+| `MICROSOFT_CLIENT_SECRET` | for Microsoft sign-in | Client secret value of that app registration. Keep it private. |
+| `APP_URL` | for Microsoft sign-in | Address of the app in the browser, e.g. `https://epiwork.devgoblin.fr`, or `http://localhost:5173` in development. The redirect URI is `<APP_URL>/api/auth/microsoft/callback`. |
+
+Students and teachers sign in with Microsoft only. If any of these four variables is missing, the Microsoft button sends you back to the login page with `MICROSOFT_NOT_CONFIGURED`; the admin password login keeps working. See [Microsoft sign-in (Entra ID)](#microsoft-sign-in-entra-id).
 
 `backend/src/db.js` and `backend/prisma.config.js` read the root `.env` themselves. A variable already set in the shell takes priority over the file, which is how the test script points Prisma at a separate database.
 
@@ -85,9 +91,33 @@ Open `http://localhost:5173`. Vite proxies `/api` to `http://localhost:4000`; se
 | Account | Email | Password |
 |---|---|---|
 | Default admin | `admin@devgoblin.fr` | `ADMIN_PASSWORD` from `.env` |
-| Seeded students | `alice.martin@epitech.eu`, `bilal.haddad@epitech.eu`, `chloe.bernard@epitech.eu` | `student123` |
+| Seeded students | `alice.martin@epitech.eu`, `bilal.haddad@epitech.eu`, `chloe.bernard@epitech.eu` | none: they cannot sign in |
 
-Students can also sign up from the login page with any `firstname.lastname@epitech.eu` address. Other admins are created from the **Accounts** page. The seed also creates one demo workshop, *Networking Basics* (3 steps, 1 checkpoint).
+Only admins have a password. Students and teachers sign in with Microsoft: the seeded students are demo data and cannot sign in, since nobody owns those Microsoft accounts. To try the student side locally, sign in with your own `@epitech.eu` Microsoft account (an unknown `@epitech.eu` account is created as a student on its first sign-in). Teachers and other admins are added from the **Accounts** page. The seed also creates one demo workshop, *Networking Basics* (3 steps, 1 checkpoint).
+
+### Microsoft sign-in (Entra ID)
+
+Students and teachers sign in through an app registered in the Epitech Entra ID tenant (an OpenID Connect authorization code flow with PKCE, written in `backend/src/accounts/microsoft.js`). To set it up, in the [Entra admin center](https://entra.microsoft.com), signed in to the **Epitech** tenant:
+
+1. **App registrations → New registration.** Name it `EpiWork`. Supported account types: **Accounts in this organizational directory only** (single tenant).
+2. **Redirect URIs:** platform **Web** (the registration form takes one, add the other under **Authentication** afterwards):
+   - `<APP_URL>/api/auth/microsoft/callback` for production, e.g. `https://epiwork.devgoblin.fr/api/auth/microsoft/callback`;
+   - `http://localhost:5173/api/auth/microsoft/callback` for development (Entra accepts `http://` for `localhost` only).
+3. **Certificates & secrets → Client secrets → New client secret.** Copy its **Value** (not the Secret ID) into `MICROSOFT_CLIENT_SECRET` right away: Entra shows it only once. Note its expiry date: sign-in breaks the day it expires.
+4. **Overview:** copy **Directory (tenant) ID** into `MICROSOFT_TENANT_ID` and **Application (client) ID** into `MICROSOFT_CLIENT_ID`.
+5. **API permissions:** the delegated Microsoft Graph permissions `openid`, `profile` and `email` are enough; add them if they are not listed. If the tenant does not let users consent to apps themselves, an Epitech tenant admin must grant consent for these three.
+
+Set `APP_URL` to the address the browser uses (`http://localhost:5173` in development), then restart the backend.
+
+What happens on sign-in:
+
+- An existing student or teacher is signed in to their account, whatever their email domain.
+- An unknown account with an `@epitech.eu` email is created as a student, named from the Microsoft profile.
+- An unknown account with any other email is refused (`NOT_EPITECH_ACCOUNT`): guests invited into the tenant are not students.
+- An admin is refused (`ADMIN_USE_PASSWORD`) and signs in with their password.
+- Errors come back to the login page as `/login?error=<CODE>`: `MICROSOFT_NOT_CONFIGURED`, `MICROSOFT_CANCELLED`, `MICROSOFT_FAILED`, `MICROSOFT_STATE_INVALID` (the sign-in took longer than 10 minutes, the backend restarted, or the callback page was reloaded), `ADMIN_USE_PASSWORD`, `NOT_EPITECH_ACCOUNT`.
+
+Pending sign-ins (`state`, `nonce`, PKCE verifier) are kept in memory for 10 minutes, which assumes a single backend process.
 
 ## Running with Docker
 
@@ -142,7 +172,7 @@ backend/
     db.js                 # the single PrismaClient instance
     middleware/auth.js    # attachUser, requireUser, requireAdmin
     routes/               # HTTP layer, one file per area
-    accounts/             # login, signup, passwords, tokens, account rules
+    accounts/             # password and Microsoft login, passwords, tokens, account rules
     progress/             # step progress state machine
     sessions/             # live session, join codes, events, runs
     students/             # student dashboard and progress summaries
@@ -176,6 +206,7 @@ React page → api.js → /api (Vite proxy) → Express route → feature module
 
 ### Authentication
 
+- Students and teachers sign in with Microsoft (see [Microsoft sign-in (Entra ID)](#microsoft-sign-in-entra-id)); only admins have a password. The Microsoft callback hands the session token to the frontend in the URL fragment (`/login/callback#token=...`), so it never reaches a server log.
 - Passwords are hashed with Node's built-in `crypto.scrypt` and a random salt.
 - Logging in creates a row in `Session` holding the **hash** of a random token. The client stores the token and sends it as `Authorization: Bearer <token>`.
 - `attachUser` resolves the token to a user on every request. `requireUser` answers 401 without a user, and `requireAdmin` answers 403 for a non-admin.
@@ -234,7 +265,7 @@ Every route is under `/api`. "Admin" means `requireAdmin`; "User" means any logg
 
 | Area | Endpoints | Access |
 |---|---|---|
-| Auth | `POST /auth/lookup`, `/auth/login`, `/auth/signup` | Public |
+| Auth | `POST /auth/login` (admins only), `GET /auth/microsoft`, `/auth/microsoft/callback` (redirects) | Public |
 | Auth | `POST /auth/logout` | User |
 | My account | `GET/PATCH /me`, `PATCH /me/appearance`, `POST /me/password` | User |
 | Accounts | `GET/POST /accounts`, `POST /accounts/:id/password`, `DELETE /accounts/:id` | Admin |

@@ -9,8 +9,9 @@ const {
   validateAccentColor,
   canDeleteAccount,
   canChangeRole,
+  microsoftSignInKind,
 } = require('./rules');
-const { normalizeEmail } = require('../sessions/joinIdentity');
+const { normalizeEmail, nameFromEpitechEmail } = require('../sessions/joinIdentity');
 
 const PUBLIC_FIELDS = { id: true, name: true, email: true, role: true, accentColor: true };
 const DEFAULT_ACCENT_COLOR = 'lime';
@@ -67,6 +68,24 @@ async function login(prisma, { email, password }) {
   if (!valid) {
     throw new AccountError(401, 'INVALID_CREDENTIALS', 'Wrong email or password. Ask a teacher if you forgot it.');
   }
+  return startSession(prisma, user);
+}
+
+const MICROSOFT_REFUSALS = {
+  ADMIN_USE_PASSWORD: 'Admins sign in with their email and password.',
+  NOT_EPITECH_ACCOUNT: 'Sign in with your Epitech Microsoft account.',
+};
+
+async function loginWithMicrosoft(prisma, { email, name }) {
+  const normalized = normalizeEmail(email);
+  const existing = await findByEmail(prisma, normalized);
+  const kind = microsoftSignInKind(existing, normalized);
+  if (MICROSOFT_REFUSALS[kind]) throw new AccountError(403, kind, MICROSOFT_REFUSALS[kind]);
+  if (kind === 'login') return startSession(prisma, existing);
+  const claimedName = typeof name === 'string' ? name.trim() : '';
+  const user = await prisma.user.create({
+    data: { name: claimedName || nameFromEpitechEmail(normalized) || normalized, email: normalized, role: 'student' },
+  });
   return startSession(prisma, user);
 }
 
@@ -242,6 +261,7 @@ module.exports = {
   assertEmailFree,
   startSession,
   login,
+  loginWithMicrosoft,
   logout,
   findSessionByToken,
   ensureDefaultAdmin,
