@@ -16,6 +16,7 @@ EpiWork is a proof of concept: the code favors clarity and fast iteration over s
 - [API overview](#api-overview)
 - [Frontend](#frontend)
 - [Database tasks](#database-tasks)
+- [Cutover to Microsoft sign-in](#cutover-to-microsoft-sign-in)
 - [CI and code quality](#ci-and-code-quality)
 - [Git workflow](#git-workflow)
 
@@ -51,6 +52,12 @@ cp backend/.env.example .env
 | `DATABASE_URL` | yes | SQLite file, e.g. `file:./prisma/dev.db` (resolved from `backend/`). |
 | `ADMIN_PASSWORD` | yes | Initial password of the default admin `admin@devgoblin.fr`. Only used while that account has no password: once changed from "My account", the app wins over `.env`. |
 | `PORT` | no | API port, `4000` by default. |
+| `MICROSOFT_TENANT_ID` | for Microsoft sign-in | Directory (tenant) id of the Epitech Entra ID tenant. |
+| `MICROSOFT_CLIENT_ID` | for Microsoft sign-in | Application (client) id of the EpiWork app registration. |
+| `MICROSOFT_CLIENT_SECRET` | for Microsoft sign-in | Client secret value of that app registration. Keep it private. |
+| `APP_URL` | for Microsoft sign-in | Address of the app in the browser, e.g. `https://epiwork.devgoblin.fr`, or `http://localhost:5173` in development. The redirect URI is `<APP_URL>/api/auth/microsoft/callback`. |
+
+Students and teachers sign in with Microsoft only. If any of these four variables is missing, the Microsoft button sends you back to the login page with `MICROSOFT_NOT_CONFIGURED`; the admin password login keeps working. See [Microsoft sign-in (Entra ID)](#microsoft-sign-in-entra-id).
 
 `backend/src/db.js` and `backend/prisma.config.js` read the root `.env` themselves. A variable already set in the shell takes priority over the file, which is how the test script points Prisma at a separate database.
 
@@ -85,9 +92,35 @@ Open `http://localhost:5173`. Vite proxies `/api` to `http://localhost:4000`; se
 | Account | Email | Password |
 |---|---|---|
 | Default admin | `admin@devgoblin.fr` | `ADMIN_PASSWORD` from `.env` |
-| Seeded students | `alice.martin@epitech.eu`, `bilal.haddad@epitech.eu`, `chloe.bernard@epitech.eu` | `student123` |
+| Seeded students | `alice.martin@epitech.eu`, `bilal.haddad@epitech.eu`, `chloe.bernard@epitech.eu` | none: they cannot sign in |
 
-Students can also sign up from the login page with any `firstname.lastname@epitech.eu` address. Other admins are created from the **Accounts** page. The seed also creates one demo workshop, *Networking Basics* (3 steps, 1 checkpoint).
+Only admins have a password. Students and teachers sign in with Microsoft: the seeded students are demo data and cannot sign in, since nobody owns those Microsoft accounts. To try the student side locally, sign in with your own `@epitech.eu` Microsoft account (an unknown `@epitech.eu` UPN is created as a student on its first sign-in). Teachers and other admins are added from the **Accounts** page. The seed also creates one demo workshop, *Networking Basics* (3 steps, 1 checkpoint).
+
+### Microsoft sign-in (Entra ID)
+
+Students and teachers sign in through an app registered in the Epitech Entra ID tenant (an OpenID Connect authorization code flow with PKCE, written in `backend/src/accounts/microsoft.js`). To set it up, in the [Entra admin center](https://entra.microsoft.com), signed in to the **Epitech** tenant:
+
+1. **App registrations → New registration.** Name it `EpiWork`. Supported account types: **Accounts in this organizational directory only** (single tenant).
+2. **Redirect URIs:** platform **Web** (the registration form takes one, add the other under **Authentication** afterwards):
+   - `<APP_URL>/api/auth/microsoft/callback` for production, e.g. `https://epiwork.devgoblin.fr/api/auth/microsoft/callback`;
+   - `http://localhost:5173/api/auth/microsoft/callback` for development (Entra accepts `http://` for `localhost` only).
+3. **Certificates & secrets → Client secrets → New client secret.** Copy its **Value** (not the Secret ID) into `MICROSOFT_CLIENT_SECRET` right away: Entra shows it only once. Note its expiry date: sign-in breaks the day it expires.
+4. **Overview:** copy **Directory (tenant) ID** into `MICROSOFT_TENANT_ID` and **Application (client) ID** into `MICROSOFT_CLIENT_ID`.
+5. **API permissions:** the delegated Microsoft Graph permissions `openid`, `profile` and `email` are enough; add them if they are not listed. If the tenant does not let users consent to apps themselves, an Epitech tenant admin must grant consent for these three.
+
+Set `APP_URL` to the address the browser uses (`http://localhost:5173` in development), then restart the backend.
+
+What happens on sign-in. Accounts are matched on the Microsoft **UPN** (the `preferred_username` claim), compared with the account's email. The `email` claim is never used: users and guests can change it, so trusting it would let someone take over another account. A member's UPN must be on a domain the tenant has verified, and a guest's UPN is their home one, so it cannot collide with an `@epitech.eu` account. When an admin adds a teacher, the email entered must be that teacher's UPN.
+
+- An existing student or teacher whose email equals the UPN is signed in to that account, whatever the domain.
+- An unknown `@epitech.eu` UPN is created as a student, named from the Microsoft profile.
+- An unknown UPN on any other domain is refused (`NOT_EPITECH_ACCOUNT`): guests invited into the tenant are not students.
+- An admin is refused (`ADMIN_USE_PASSWORD`) and signs in with their password.
+- Errors come back to the login page as `/login?error=<CODE>`: `MICROSOFT_NOT_CONFIGURED`, `MICROSOFT_CANCELLED`, `MICROSOFT_FAILED`, `MICROSOFT_STATE_INVALID` (the sign-in took longer than 10 minutes, the backend restarted, the callback page was reloaded, or the sign-in was finished in another browser), `ADMIN_USE_PASSWORD`, `NOT_EPITECH_ACCOUNT`.
+
+After a successful sign-in the callback sets the session token in a 60 second `HttpOnly` cookie (`epiwork_ms_session`, same `Secure` rule) and redirects to `/login/callback`; the page calls `POST /api/auth/microsoft/session`, which clears the cookie and returns `{ token, user }`, or `400 NO_PENDING_SIGN_IN` when there is no sign-in in progress.
+
+Pending sign-ins (`state`, `nonce`, PKCE verifier) are kept in memory for 10 minutes, which assumes a single backend process. The `state` is also stored in a 10 minute `HttpOnly` cookie (`epiwork_ms_state`, `Secure` when `APP_URL` is `https:`) and the callback refuses a `state` that does not match it, so a callback link finished by someone else cannot sign your browser in to their account.
 
 ## Running with Docker
 
@@ -140,9 +173,9 @@ backend/
   src/
     index.js              # Express app; listen() only when run directly
     db.js                 # the single PrismaClient instance
-    middleware/auth.js    # attachUser, requireUser, requireAdmin
+    middleware/auth.js    # attachUser, requireUser, requireStaff (teachers and admins), requireAdmin
     routes/               # HTTP layer, one file per area
-    accounts/             # login, signup, passwords, tokens, account rules
+    accounts/             # password and Microsoft login, passwords, tokens, account rules
     progress/             # step progress state machine
     sessions/             # live session, join codes, events, runs
     students/             # student dashboard and progress summaries
@@ -176,11 +209,12 @@ React page → api.js → /api (Vite proxy) → Express route → feature module
 
 ### Authentication
 
+- Students and teachers sign in with Microsoft (see [Microsoft sign-in (Entra ID)](#microsoft-sign-in-entra-id)); only admins have a password. The Microsoft callback never puts the session token in a URL (a crafted `/login/callback#token=...` link would sign a victim in to someone else's account): it stores it in a 60 second `HttpOnly` cookie (`epiwork_ms_session`), redirects to `/login/callback`, and the page trades the cookie for the session with `POST /auth/microsoft/session`.
 - Passwords are hashed with Node's built-in `crypto.scrypt` and a random salt.
 - Logging in creates a row in `Session` holding the **hash** of a random token. The client stores the token and sends it as `Authorization: Bearer <token>`.
-- `attachUser` resolves the token to a user on every request. `requireUser` answers 401 without a user, and `requireAdmin` answers 403 for a non-admin.
+- `attachUser` resolves the token to a user on every request. `requireUser` answers 401 without a user, `requireStaff` answers 403 for anyone but a teacher or an admin, and `requireAdmin` answers 403 for a non-admin.
 - Changing your own password logs out your other sessions. An admin password reset logs out every session of that user.
-- Guardrails: the default admin's name and email are locked, you cannot delete yourself, and the last admin cannot be deleted.
+- Guardrails: the default admin's name and email are locked, you cannot delete yourself, and the last admin cannot be deleted. A role change is refused for the base admin, for the last admin and for yourself, and it signs that account out so the new rights apply.
 
 ### Step progress
 
@@ -218,7 +252,7 @@ Defined in `backend/prisma/schema.prisma`.
 
 | Model | Holds |
 |---|---|
-| `User` | Admins and students: name, email, role, password hash, accent color. |
+| `User` | Students, teachers and admins: name, email, role, password hash (admins only), accent color. |
 | `Session` | Login sessions (hashed bearer tokens). |
 | `Workshop` | Title, description, icon, and live state (`isActive`, `joinCode`, `launchedAt`). |
 | `Step` | Ordered steps of a workshop; checkpoint flag and optional question (`text`, `multiple_choice`, `confirm`). |
@@ -230,29 +264,28 @@ Defined in `backend/prisma/schema.prisma`.
 
 ## API overview
 
-Every route is under `/api`. "Admin" means `requireAdmin`; "User" means any logged-in account.
+Every route is under `/api`. "Admin" means `requireAdmin`; "Staff" means `requireStaff` (a teacher or an admin); "User" means any logged-in account.
 
 | Area | Endpoints | Access |
 |---|---|---|
-| Auth | `POST /auth/lookup`, `/auth/login`, `/auth/signup` | Public |
+| Auth | `POST /auth/login` (admins only), `GET /auth/microsoft`, `/auth/microsoft/callback` (redirects), `POST /auth/microsoft/session` (trades the handover cookie for `{ token, user }`) | Public |
 | Auth | `POST /auth/logout` | User |
 | My account | `GET/PATCH /me`, `PATCH /me/appearance`, `POST /me/password` | User |
-| Accounts | `GET/POST /accounts`, `POST /accounts/:id/password`, `DELETE /accounts/:id` | Admin |
-| Workshops | `GET /workshops` | User |
-| Workshops | `POST /workshops`, `PATCH/DELETE /workshops/:id` | Admin |
-| Steps | `POST /workshops/:workshopId/steps`, `PATCH/DELETE /steps/:id` | Admin |
-| Live session | `GET /session`, `/session/progress`, `/session/events`, `POST /workshops/:id/launch`, `/workshops/:id/end` | Admin |
+| Accounts | `GET/POST /accounts`, `POST /accounts/teachers`, `PATCH /accounts/:id/role`, `POST /accounts/:id/password`, `DELETE /accounts/:id` | Admin |
+| Workshops | `GET /workshops`, `GET /workshops/:id`, `POST /workshops`, `PATCH/DELETE /workshops/:id` | Staff |
+| Steps | `POST /workshops/:workshopId/steps`, `PATCH/DELETE /steps/:id` | Staff |
+| Live session | `GET /session`, `/session/progress`, `/session/events`, `POST /workshops/:id/launch`, `/workshops/:id/end` | Staff |
 | Joining | `GET /join/:code`, `POST /join` | User (students only, checked in `sessions/`) |
 | Student progress | `GET /me/workshops`, `/me/workshops/:id`, `/me/workshops/:id/recap`, `POST /steps/:id/submit`, `/steps/:id/help` | User |
 | Feedback | `GET/POST /me/workshops/:id/feedback` | User |
-| Review | `POST /steps/:id/unlock`, `/steps/:id/resolve-help`, `GET /workshops/:id/progress`, `/admin/feed` | Admin |
-| History | `GET /runs`, `/runs/:id` | Admin |
+| Review | `POST /steps/:id/unlock`, `/steps/:id/resolve-help`, `GET /workshops/:id/progress`, `/admin/feed` | Staff |
+| History | `GET /runs`, `/runs/:id` | Staff |
 
 The route files in `backend/src/routes/` are the reference for exact payloads.
 
 ## Frontend
 
-- **Routing** is declared once in `App.jsx`. Logged-out users only reach `/login`. Admins and students get different route sets, plus the shared `/account` page and a 404 page.
+- **Routing** is declared once in `App.jsx`. Logged-out users only reach `/login` and `/login/callback`. Admins and students get different route sets, plus the shared `/account` page and a 404 page.
 - **Data** goes through `api.js` only. It adds the bearer token, parses JSON, and throws on non-2xx responses. A 401 while logged in clears the session and sends the user back to `/login`.
 - **State** is local to pages (`useState`), with no global store. Every page that fetches handles loading, error and empty states.
 - **Theme**: the tokens in `src/index.css` (`brutal-*` colors, hard shadows, square corners, Anton for headings, IBM Plex Sans for text) are redefined under `.dark`. `lib/theme.js` toggles the `dark` class on `<html>` and remembers the choice. Use the tokens and the `components/ui/` primitives rather than raw colors or new UI libraries.
@@ -270,6 +303,24 @@ All from `backend/`:
 | Reset to demo data | `pnpm seed` (wipes everything first) |
 
 Schema changes go through a migration, committed with the code that needs it.
+
+## Cutover to Microsoft sign-in
+
+Before this version, students signed in with a password, and open signup let anyone claim an account. Those sessions have no expiry and would survive the switch. Run this **once**, when you deploy this version, to delete every non-admin session (admin sessions are kept, and students sign in again with Microsoft):
+
+```bash
+cd backend
+pnpm exec prisma db execute --stdin <<< "DELETE FROM Session WHERE userId IN (SELECT id FROM User WHERE role <> 'admin');"
+```
+
+With Docker, from the repository root:
+
+```bash
+echo "DELETE FROM Session WHERE userId IN (SELECT id FROM User WHERE role <> 'admin');" \
+  | docker compose exec -T backend pnpm exec prisma db execute --stdin
+```
+
+It prints `Script executed successfully.` The command reads `DATABASE_URL` through `prisma.config.js`. Do not repeat it later: it signs every student and teacher out.
 
 ## CI and code quality
 

@@ -1,6 +1,6 @@
 const express = require('express');
 const prisma = require('../db');
-const { requireAdmin, requireUser } = require('../middleware/auth');
+const { requireStaff, requireUser } = require('../middleware/auth');
 const { CheckerError, getMyCheckerSetup, configureFromId, listCheckerStudents, checkerTool } = require('../checker/checkerService');
 const router = express.Router();
 
@@ -28,11 +28,11 @@ router.get('/me/workshops/:id/checker', requireUser, async (req, res) => {
   }
 });
 
-router.get('/workshops/:id/checker', requireAdmin, async (req, res) => {
+router.get('/workshops/:id/checker', requireStaff, async (req, res) => {
   res.json(await listCheckerStudents(prisma, Number(req.params.id)));
 });
 
-router.post('/admin/checker/tool', requireAdmin, (req, res) => {
+router.post('/admin/checker/tool', requireStaff, (req, res) => {
   const { slug, login, exo } = req.body ?? {};
   try {
     res.json(checkerTool({ slug, login, exo: exo || null }));

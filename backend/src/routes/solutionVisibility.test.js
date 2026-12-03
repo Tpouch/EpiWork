@@ -1,7 +1,6 @@
 const prisma = require('../db');
 const app = require('../index');
-const { hashPassword } = require('../accounts/passwords');
-const { login } = require('../accounts/accounts');
+const { startSession } = require('../accounts/accounts');
 
 async function resetDb() {
   await prisma.session.deleteMany();
@@ -17,9 +16,8 @@ describe('solution visibility over HTTP', () => {
 
   beforeAll(async () => {
     await resetDb();
-    const passwordHash = await hashPassword('password1');
     student = await prisma.user.create({
-      data: { name: 'Maya Lopez', email: 'maya@epitech.eu', role: 'student', passwordHash },
+      data: { name: 'Maya Lopez', email: 'maya@epitech.eu', role: 'student' },
     });
     const launchedAt = new Date();
     workshop = await prisma.workshop.create({ data: { title: 'Git', description: 'd', isActive: true, launchedAt } });
@@ -37,7 +35,7 @@ describe('solution visibility over HTTP', () => {
       },
     });
     await prisma.participation.create({ data: { studentId: student.id, workshopId: workshop.id, joinedAt: launchedAt } });
-    ({ token } = await login(prisma, { email: 'maya@epitech.eu', password: 'password1' }));
+    ({ token } = await startSession(prisma, student));
     server = app.listen(0);
     base = `http://127.0.0.1:${server.address().port}/api`;
   });

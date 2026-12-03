@@ -2,15 +2,18 @@ const { hashPassword, verifyPassword } = require('./passwords');
 const { newToken, hashToken } = require('./tokens');
 const {
   DEFAULT_ADMIN_EMAIL,
+  MAX_NAME_LENGTH,
   validatePassword,
   validateName,
   isEmail,
   isProtectedAccount,
   validateAccentColor,
   canDeleteAccount,
-  signupKind,
+  canChangeRole,
+  microsoftSignInKind,
 } = require('./rules');
 const { normalizeEmail, nameFromEpitechEmail } = require('../sessions/joinIdentity');
+const { exchangeCode, checkClaims, usernameFromClaims } = require('./microsoft');
 
 const PUBLIC_FIELDS = { id: true, name: true, email: true, role: true, accentColor: true };
 const DEFAULT_ACCENT_COLOR = 'lime';
@@ -51,12 +54,8 @@ async function assertEmailFree(prisma, email, exceptUserId = null) {
   }
 }
 
-function studentEmailRequired() {
-  return new AccountError(
-    400,
-    'STUDENT_EMAIL_REQUIRED',
-    'Students sign up with firstname.lastname@epitech.eu. Admin accounts are created by an admin.',
-  );
+function passwordAdminOnly() {
+  return new AccountError(409, 'PASSWORD_ADMIN_ONLY', 'Only admin accounts have a password.');
 }
 
 async function startSession(prisma, user) {
@@ -65,37 +64,55 @@ async function startSession(prisma, user) {
   return { token, user: toPublic(user) };
 }
 
-async function lookupEmail(prisma, email) {
-  const normalized = normalizeEmail(email);
-  const user = await findByEmail(prisma, normalized);
-  const next = signupKind(normalized, user);
-  if (next === 'forbidden') throw studentEmailRequired();
-  return { next, name: user?.name ?? nameFromEpitechEmail(normalized) };
-}
-
 async function login(prisma, { email, password }) {
   const user = await findByEmail(prisma, normalizeEmail(email));
-  const valid = user ? await verifyPassword(password, user.passwordHash) : false;
+  const valid = user?.role === 'admin' ? await verifyPassword(password, user.passwordHash) : false;
   if (!valid) {
-    throw new AccountError(401, 'INVALID_CREDENTIALS', 'Wrong email or password. Ask a teacher if you forgot it.');
+    throw new AccountError(401, 'INVALID_CREDENTIALS', 'Wrong email or password. Ask another admin if you forgot it.');
   }
   return startSession(prisma, user);
 }
 
-async function signup(prisma, { email, password }) {
+const MICROSOFT_REFUSALS = {
+  ADMIN_USE_PASSWORD: 'Admins sign in with their email and password.',
+  NOT_EPITECH_ACCOUNT: 'Sign in with your Epitech Microsoft account.',
+};
+
+async function loginWithMicrosoft(prisma, { email, name }) {
   const normalized = normalizeEmail(email);
   const existing = await findByEmail(prisma, normalized);
-  const kind = signupKind(normalized, existing);
-  if (kind === 'login') throw new AccountError(409, 'EMAIL_TAKEN', 'This email already has an account. Log in instead.');
-  if (kind === 'forbidden') throw studentEmailRequired();
-  assertValid('INVALID_PASSWORD', validatePassword(password));
-  const passwordHash = await hashPassword(password);
-  const user = existing
-    ? await prisma.user.update({ where: { id: existing.id }, data: { passwordHash } })
-    : await prisma.user.create({
-        data: { name: nameFromEpitechEmail(normalized), email: normalized, role: 'student', passwordHash },
-      });
+  const kind = microsoftSignInKind(existing, normalized);
+  if (MICROSOFT_REFUSALS[kind]) throw new AccountError(403, kind, MICROSOFT_REFUSALS[kind]);
+  if (kind === 'login') return startSession(prisma, existing);
+  const claimedName = typeof name === 'string' ? name.trim() : '';
+  const fullName = claimedName || nameFromEpitechEmail(normalized) || normalized;
+  const user = await prisma.user.create({
+    data: { name: fullName.slice(0, MAX_NAME_LENGTH).trim(), email: normalized, role: 'student' },
+  });
   return startSession(prisma, user);
+}
+
+const MICROSOFT_FAILURES = {
+  MICROSOFT_STATE_INVALID: 'This sign-in expired or was already used. Try again.',
+  MICROSOFT_FAILED: 'Microsoft sign-in failed. Try again.',
+};
+
+// The reason is for the server log only: the browser just gets the code.
+function microsoftFailure(code, reason) {
+  return Object.assign(new AccountError(400, code, MICROSOFT_FAILURES[code]), { reason });
+}
+
+// Errors from the token request itself are left unwrapped: they are unexpected
+// and the route logs them.
+async function completeMicrosoftLogin(prisma, { config, pending, state, code, now, fetchFn }) {
+  const entry = pending.take(state);
+  if (!entry) throw microsoftFailure('MICROSOFT_STATE_INVALID', 'state unknown or expired');
+  const claims = await exchangeCode(config, { code, verifier: entry.verifier }, fetchFn);
+  const expected = { clientId: config.clientId, tenantId: config.tenantId, nonce: entry.nonce, now };
+  if (!checkClaims(claims, expected)) throw microsoftFailure('MICROSOFT_FAILED', 'id token claims rejected (aud, tid, iss, nonce or exp)');
+  const username = usernameFromClaims(claims);
+  if (!username) throw microsoftFailure('MICROSOFT_FAILED', 'id token has no preferred_username');
+  return loginWithMicrosoft(prisma, { email: username, name: claims.name });
 }
 
 async function logout(prisma, sessionId) {
@@ -153,6 +170,7 @@ async function updateAppearance(prisma, userId, accentColor) {
 
 async function changePassword(prisma, { userId, sessionId }, { currentPassword, newPassword }) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (user && user.role !== 'admin') throw passwordAdminOnly();
   // 400, not 401: the frontend treats any 401 as "your session is gone".
   if (!(await verifyPassword(currentPassword, user?.passwordHash))) {
     throw new AccountError(400, 'WRONG_PASSWORD', 'Current password is wrong.');
@@ -191,7 +209,8 @@ async function findAccountOrThrow(prisma, userId) {
 }
 
 async function resetPassword(prisma, userId, password) {
-  await findAccountOrThrow(prisma, userId);
+  const user = await findAccountOrThrow(prisma, userId);
+  if (user.role !== 'admin') throw passwordAdminOnly();
   assertValid('INVALID_PASSWORD', validatePassword(password));
   const passwordHash = await hashPassword(password);
   await prisma.$transaction([
@@ -219,6 +238,46 @@ async function deleteAccount(prisma, actorId, targetId) {
   ]);
 }
 
+async function addTeacher(prisma, { name, email }) {
+  assertValid('INVALID_NAME', validateName(name));
+  const normalized = normalizeEmail(email);
+  if (!isEmail(normalized)) throw invalidEmail();
+  const existing = await findByEmail(prisma, normalized);
+  if (!existing) {
+    const user = await prisma.user.create({
+      data: { name: name.trim(), email: normalized, role: 'teacher' },
+      select: PUBLIC_FIELDS,
+    });
+    return toPublic(user);
+  }
+  if (existing.role !== 'student') throw new AccountError(409, 'EMAIL_TAKEN', 'This email is already in use.');
+  return setRole(prisma, existing.id, 'teacher');
+}
+
+const ROLE_REFUSALS = {
+  INVALID_ROLE: 'Role must be student or teacher.',
+  CANNOT_CHANGE_OWN_ROLE: "You can't change your own role.",
+  ACCOUNT_PROTECTED: "The base admin account's role can't be changed.",
+  LAST_ADMIN: "You can't demote the last admin.",
+};
+
+// Sessions end with the role change so no stale permissions outlive it.
+async function setRole(prisma, userId, role) {
+  const [user] = await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: { role }, select: PUBLIC_FIELDS }),
+    prisma.session.deleteMany({ where: { userId } }),
+  ]);
+  return toPublic(user);
+}
+
+async function changeRole(prisma, actorId, targetId, role) {
+  const target = await findAccountOrThrow(prisma, targetId);
+  const adminCount = await prisma.user.count({ where: { role: 'admin' } });
+  const refusal = canChangeRole({ actorId, target, role, adminCount });
+  if (refusal) throw new AccountError(refusal === 'INVALID_ROLE' ? 400 : 409, refusal, ROLE_REFUSALS[refusal]);
+  return setRole(prisma, targetId, role);
+}
+
 module.exports = {
   AccountError,
   DEFAULT_ADMIN_EMAIL,
@@ -226,9 +285,10 @@ module.exports = {
   findByEmail,
   assertValid,
   assertEmailFree,
-  lookupEmail,
+  startSession,
   login,
-  signup,
+  loginWithMicrosoft,
+  completeMicrosoftLogin,
   logout,
   findSessionByToken,
   ensureDefaultAdmin,
@@ -239,4 +299,6 @@ module.exports = {
   createAdmin,
   resetPassword,
   deleteAccount,
+  addTeacher,
+  changeRole,
 };
