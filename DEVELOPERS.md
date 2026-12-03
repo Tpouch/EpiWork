@@ -194,7 +194,7 @@ frontend/
     lib/                  # theme toggle, accent colors, small helpers
     pages/                # one component per route (admin/, student/)
     components/           # app components; ui/ holds the shadcn primitives
-docs/superpowers/         # design specs and implementation plans per feature
+.github/screenshots/      # screenshots shown in the README
 docker-compose.yml
 sonar-project.properties
 ```
