@@ -130,7 +130,7 @@ Pending sign-ins (`state`, `nonce`, PKCE verifier) are kept in memory for 10 min
 docker compose up --build
 ```
 
-- **backend** (port 4000): on each start the entrypoint runs `prisma migrate deploy`, then seeds the database **once** (a `/data/.seeded` marker prevents re-seeding). The SQLite file lives in the `backend-data` volume at `/data/dev.db`. Variables come from the root `.env` if present, or from the shell / hosting platform: `docker-compose.yml` lists each one (`ADMIN_PASSWORD`, `WORKSHOP_SECRET`, `PUBLIC_API_URL`, `APP_URL`, `MICROSOFT_*`), and a value set in the shell wins over the file. A new backend variable must be added to that list too.
+- **backend** (port 4000): on each start the entrypoint runs `prisma migrate deploy`, then seeds the database **once** (a `/data/.seeded` marker prevents re-seeding). The SQLite file lives in the `backend-data` volume at `/data/dev.db`. Its variables (`ADMIN_PASSWORD`, `WORKSHOP_SECRET`, `PUBLIC_API_URL`, the `MICROSOFT_*` ones and `APP_URL`) are listed as `${VAR}` in `docker-compose.yml`: locally they come from the shell or the root `.env`; on Coolify they appear in the service's environment variables, where you set them.
 - **frontend** (port 5173, or `APP_PORT` on the host): serves the **production build** with `vite preview`, proxying `/api` to the backend container. The dev server is not used in Docker because its on-the-fly dependency bundling breaks behind a reverse proxy.
 - Both containers run as the unprivileged `node` user.
 

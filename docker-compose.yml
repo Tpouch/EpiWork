@@ -6,18 +6,18 @@ services:
     env_file:
       - path: ./.env
         required: false
-    # Listed without a value: Compose copies them from the shell or the root .env,
-    # so they also reach the container when the platform injects them instead of a file.
+    # Each ${VAR} is read from the shell or the root .env locally, and is listed
+    # as an editable variable by Coolify. See backend/.env.example for what each one does.
     environment:
       - DATABASE_URL=file:/data/dev.db
       - UPLOAD_DIR=/data/uploads
-      - ADMIN_PASSWORD
-      - WORKSHOP_SECRET
-      - PUBLIC_API_URL
-      - APP_URL
-      - MICROSOFT_TENANT_ID
-      - MICROSOFT_CLIENT_ID
-      - MICROSOFT_CLIENT_SECRET
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - WORKSHOP_SECRET=${WORKSHOP_SECRET:-}
+      - PUBLIC_API_URL=${PUBLIC_API_URL:-}
+      - MICROSOFT_TENANT_ID=${MICROSOFT_TENANT_ID:-}
+      - MICROSOFT_CLIENT_ID=${MICROSOFT_CLIENT_ID:-}
+      - MICROSOFT_CLIENT_SECRET=${MICROSOFT_CLIENT_SECRET:-}
+      - APP_URL=${APP_URL:-}
     volumes:
       - backend-data:/data
     develop:
