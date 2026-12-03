@@ -33,7 +33,7 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "5173:5173"
+      - "${APP_PORT:-5173}:5173"
     environment:
       - VITE_API_PROXY_TARGET=http://backend:4000
     depends_on:

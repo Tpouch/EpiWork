@@ -53,6 +53,7 @@ cp backend/.env.example .env
 | `DATABASE_URL` | yes | SQLite file, e.g. `file:./prisma/dev.db` (resolved from `backend/`). |
 | `ADMIN_PASSWORD` | yes | Initial password of the default admin `admin@devgoblin.fr`. Only used while that account has no password: once changed from "My account", the app wins over `.env`. |
 | `PORT` | no | API port, `4000` by default. |
+| `APP_PORT` | no | Docker only: host port where the app (frontend container) is published, `5173` by default. If the site is opened directly on this port, `APP_URL` must use it too. |
 | `MICROSOFT_TENANT_ID` | for Microsoft sign-in | Directory (tenant) id of the Epitech Entra ID tenant. |
 | `MICROSOFT_CLIENT_ID` | for Microsoft sign-in | Application (client) id of the EpiWork app registration. |
 | `MICROSOFT_CLIENT_SECRET` | for Microsoft sign-in | Client secret value of that app registration. Keep it private. |
@@ -130,7 +131,7 @@ docker compose up --build
 ```
 
 - **backend** (port 4000): on each start the entrypoint runs `prisma migrate deploy`, then seeds the database **once** (a `/data/.seeded` marker prevents re-seeding). The SQLite file lives in the `backend-data` volume at `/data/dev.db`. Variables come from the root `.env` if present, or from the shell / hosting platform: `docker-compose.yml` lists each one (`ADMIN_PASSWORD`, `WORKSHOP_SECRET`, `PUBLIC_API_URL`, `APP_URL`, `MICROSOFT_*`), and a value set in the shell wins over the file. A new backend variable must be added to that list too.
-- **frontend** (port 5173): serves the **production build** with `vite preview`, proxying `/api` to the backend container. The dev server is not used in Docker because its on-the-fly dependency bundling breaks behind a reverse proxy.
+- **frontend** (port 5173, or `APP_PORT` on the host): serves the **production build** with `vite preview`, proxying `/api` to the backend container. The dev server is not used in Docker because its on-the-fly dependency bundling breaks behind a reverse proxy.
 - Both containers run as the unprivileged `node` user.
 
 `docker compose watch` syncs `backend/src` and restarts the API on change, and rebuilds an image when its `package.json` or lockfile changes. The frontend serves a build, so frontend source changes only show up after a rebuild.
