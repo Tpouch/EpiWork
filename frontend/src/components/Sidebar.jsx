@@ -6,8 +6,9 @@ import ThemeToggle from './ThemeToggle';
 import { ButtonNub, buttonVariants } from './ui/button';
 import { cn } from '@/lib/utils';
 import { initials } from '@/lib/initials';
+import { isAdmin, isStaff, ROLE_LABELS } from '@/lib/roles';
 
-const ADMIN_NAV = [
+const STAFF_NAV = [
   { items: [{ to: '/', label: 'Overview', icon: House, end: true }] },
   {
     title: 'Teach',
@@ -17,8 +18,9 @@ const ADMIN_NAV = [
     ],
   },
   { title: 'Create', items: [{ to: '/workshops', label: 'Workshops', icon: LayoutGrid }] },
-  { title: 'Manage', items: [{ to: '/accounts', label: 'Accounts', icon: Users }] },
 ];
+
+const ADMIN_ONLY_NAV = [{ title: 'Manage', items: [{ to: '/accounts', label: 'Accounts', icon: Users }] }];
 
 const STUDENT_NAV = [
   {
@@ -87,7 +89,7 @@ function UserCard({ user }) {
         </span>
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-semibold">{user?.name}</span>
-          <span className="text-xs text-ink-3">{user?.role === 'admin' ? 'Admin' : 'Student'}</span>
+          <span className="text-xs text-ink-3">{ROLE_LABELS[user?.role]}</span>
         </span>
       </NavLink>
       <button
@@ -105,8 +107,9 @@ function UserCard({ user }) {
 
 
 export default function Sidebar({ user, live }) {
-  const isAdmin = user?.role === 'admin';
-  const cta = isAdmin
+  const staff = isStaff(user);
+  const navGroups = staff ? [...STAFF_NAV, ...(isAdmin(user) ? ADMIN_ONLY_NAV : [])] : STUDENT_NAV;
+  const cta = staff
     ? { to: '/teach', label: 'Launch workshop', icon: Play }
     : { to: '/', label: 'Join with a code', icon: KeyRound };
   const CtaIcon = cta.icon;
@@ -122,10 +125,10 @@ export default function Sidebar({ user, live }) {
         {cta.label}
       </Link>
       <nav aria-label="Main" className="flex flex-col gap-1">
-        <NavGroups groups={isAdmin ? ADMIN_NAV : STUDENT_NAV} live={live} />
+        <NavGroups groups={navGroups} live={live} />
       </nav>
       <div className="mt-auto flex flex-col gap-3">
-        {isAdmin && live && <LiveWidget live={live} />}
+        {staff && live && <LiveWidget live={live} />}
         <UserCard user={user} />
       </div>
     </aside>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { KeyRound, Lock, Pencil, Trash2 } from 'lucide-react';
+import { KeyRound, Lock, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Button, buttonVariants } from '../ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
@@ -8,7 +8,8 @@ import { initials } from '@/lib/initials';
 
 const ROLE_HINTS = {
   admin: 'Can create and run workshops',
-  student: 'Joins workshops with a code',
+  teacher: 'Runs workshops, signs in with Microsoft',
+  student: 'Signs in with Microsoft',
 };
 
 
@@ -21,7 +22,7 @@ function IconAction({ label, trigger }) {
   );
 }
 
-function RowActions({ account, isMe, onReset, onDelete }) {
+function RowActions({ account, isMe, onReset, onChangeRole, onDelete }) {
   if (isMe) {
     return (
       <IconAction
@@ -36,14 +37,26 @@ function RowActions({ account, isMe, onReset, onDelete }) {
   }
   return (
     <>
-      <IconAction
-        label="Reset password"
-        trigger={
-          <Button size="icon-sm" variant="ghost" onClick={() => onReset(account)} aria-label={`Reset password for ${account.name}`}>
-            <KeyRound aria-hidden="true" />
-          </Button>
-        }
-      />
+      {account.role === 'admin' && (
+        <IconAction
+          label="Reset password"
+          trigger={
+            <Button size="icon-sm" variant="ghost" onClick={() => onReset(account)} aria-label={`Reset password for ${account.name}`}>
+              <KeyRound aria-hidden="true" />
+            </Button>
+          }
+        />
+      )}
+      {!account.isProtected && (
+        <IconAction
+          label="Change role"
+          trigger={
+            <Button size="icon-sm" variant="ghost" onClick={() => onChangeRole(account)} aria-label={`Change role of ${account.name}`}>
+              <Repeat aria-hidden="true" />
+            </Button>
+          }
+        />
+      )}
       {!account.isProtected && (
         <IconAction
           label="Delete"
@@ -58,7 +71,7 @@ function RowActions({ account, isMe, onReset, onDelete }) {
   );
 }
 
-export default function AccountsTable({ accounts, meId, onReset, onDelete }) {
+export default function AccountsTable({ accounts, meId, onReset, onChangeRole, onDelete }) {
   return (
     <TooltipProvider>
       <div className="overflow-x-auto rounded-card bg-surface ring-1 ring-line">
@@ -98,7 +111,7 @@ export default function AccountsTable({ accounts, meId, onReset, onDelete }) {
                 <td className="px-5 py-3"><RoleBadge role={account.role} /></td>
                 <td className="px-5 py-3">
                   <div className="flex justify-end gap-1">
-                    <RowActions account={account} isMe={account.id === meId} onReset={onReset} onDelete={onDelete} />
+                    <RowActions account={account} isMe={account.id === meId} onReset={onReset} onChangeRole={onChangeRole} onDelete={onDelete} />
                   </div>
                 </td>
               </tr>

@@ -90,6 +90,8 @@ export const api = {
     request('/me/password', { method: 'POST', body: { currentPassword, newPassword } }),
   listAccounts: () => request('/accounts'),
   createAdmin: (data) => request('/accounts', { method: 'POST', body: data }),
+  addTeacher: (data) => request('/accounts/teachers', { method: 'POST', body: data }),
+  changeRole: (id, role) => request(`/accounts/${id}/role`, { method: 'PATCH', body: { role } }),
   resetPassword: (id, password) => request(`/accounts/${id}/password`, { method: 'POST', body: { password } }),
   deleteAccount: (id) => request(`/accounts/${id}`, { method: 'DELETE' }),
   listWorkshops: () => request('/workshops'),

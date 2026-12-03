@@ -21,6 +21,7 @@ import Teach from './pages/admin/Teach';
 import History from './pages/admin/History';
 import RunDetail from './pages/admin/RunDetail';
 import Accounts from './pages/admin/Accounts';
+import { isAdmin, isStaff } from './lib/roles';
 
 function RequireUser({ children }) {
   const user = currentUser();
@@ -46,7 +47,7 @@ export default function App() {
           <RequireUser>
             <AppShell user={user}>
               <Routes>
-                {user?.role === 'admin' ? (
+                {isStaff(user) ? (
                   <>
                     <Route path="/" element={<AdminHome />} />
                     <Route path="/workshops" element={<Workshops />} />
@@ -54,7 +55,7 @@ export default function App() {
                     <Route path="/teach" element={<Teach />} />
                     <Route path="/history" element={<History />} />
                     <Route path="/history/:runId" element={<RunDetail />} />
-                    <Route path="/accounts" element={<Accounts />} />
+                    {isAdmin(user) && <Route path="/accounts" element={<Accounts />} />}
                     <Route path="/workshops/:id/edit" element={<WorkshopEditor />} />
                     <Route path="/workshops/:id/docs/edit" element={<DocsEditor />} />
                     <Route path="/workshops/:id/review" element={<WorkshopReview />} />
