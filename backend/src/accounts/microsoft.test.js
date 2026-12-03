@@ -4,6 +4,7 @@ const {
   codeChallenge,
   authorizeUrl,
   exchangeCode,
+  logSafe,
   checkClaims,
   usernameFromClaims,
   callbackFailure,
@@ -128,19 +129,34 @@ describe('exchangeCode', () => {
   test('throws on a 400 response with Microsoft error and description', async () => {
     const fetchFn = stubFetch(400, { error: 'invalid_client', error_description: 'AADSTS7000215: Invalid client secret' });
     await expect(exchangeCode(CONFIG, { code: 'bad', verifier: 'v' }, fetchFn)).rejects.toThrow(
-      'Microsoft token endpoint answered 400: invalid_client AADSTS7000215: Invalid client secret',
+      'Microsoft token endpoint answered 400: "invalid_client" "AADSTS7000215: Invalid client secret"',
     );
   });
 
   test('still throws with the status when the error body is not JSON', async () => {
     const fetchFn = jest.fn(async () => ({ ok: false, status: 502, json: async () => { throw new SyntaxError('bad'); } }));
     await expect(exchangeCode(CONFIG, { code: 'bad', verifier: 'v' }, fetchFn)).rejects.toThrow(
-      'Microsoft token endpoint answered 502: unknown',
+      'Microsoft token endpoint answered 502: "" ""',
     );
   });
 
   test('throws when the response has no id token', async () => {
     await expect(exchangeCode(CONFIG, { code: 'c', verifier: 'v' }, stubFetch(200, {}))).rejects.toThrow();
+  });
+});
+
+describe('logSafe', () => {
+  test('replaces newlines and control characters and quotes the value', () => {
+    expect(logSafe('a\nfake log line\r\u0000')).toBe('"a fake log line  "');
+  });
+
+  test('caps the length at 200 characters', () => {
+    expect(JSON.parse(logSafe('x'.repeat(500)))).toHaveLength(200);
+  });
+
+  test('turns non-strings such as arrays into an empty string', () => {
+    expect(logSafe(['a', 'b'])).toBe('""');
+    expect(logSafe(undefined)).toBe('""');
   });
 });
 

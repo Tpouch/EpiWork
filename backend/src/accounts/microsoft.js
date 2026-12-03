@@ -85,6 +85,12 @@ function decodeIdToken(idToken) {
   return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
 }
 
+// Query values come from an unauthenticated request: keep one line, capped, quoted.
+function logSafe(value) {
+  const text = typeof value === 'string' ? value : '';
+  return JSON.stringify(text.replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 200));
+}
+
 async function exchangeCode(config, { code, verifier }, fetchFn = fetch) {
   const response = await fetchFn(endpoint(config, 'token'), {
     method: 'POST',
@@ -102,7 +108,7 @@ async function exchangeCode(config, { code, verifier }, fetchFn = fetch) {
   if (!response.ok) {
     // Microsoft's error and error_description hold no secrets and name the misconfiguration.
     const { error, error_description: description } = await response.json().catch(() => ({}));
-    throw new Error(`Microsoft token endpoint answered ${response.status}: ${error ?? 'unknown'} ${description ?? ''}`.trim());
+    throw new Error(`Microsoft token endpoint answered ${response.status}: ${logSafe(error)} ${logSafe(description)}`);
   }
   const { id_token: idToken } = await response.json();
   return decodeIdToken(idToken);
@@ -162,6 +168,7 @@ module.exports = {
   codeChallenge,
   authorizeUrl,
   exchangeCode,
+  logSafe,
   checkClaims,
   usernameFromClaims,
   callbackFailure,

@@ -10,6 +10,7 @@ const {
   codeChallenge,
   authorizeUrl,
   callbackFailure,
+  logSafe,
   readCookie,
   stateMatchesCookie,
 } = require('../accounts/microsoft');
@@ -62,7 +63,7 @@ router.get('/auth/microsoft/callback', async (req, res) => {
   res.clearCookie(STATE_COOKIE, microsoftCookieOptions());
   const failure = callbackFailure(req.query);
   if (failure) {
-    if (req.query.error) console.warn('Microsoft returned an error:', req.query.error, req.query.error_description);
+    if (req.query.error) console.warn('Microsoft returned an error:', logSafe(req.query.error), logSafe(req.query.error_description));
     return redirectToLogin(res, failure);
   }
   const config = readConfig(process.env);
