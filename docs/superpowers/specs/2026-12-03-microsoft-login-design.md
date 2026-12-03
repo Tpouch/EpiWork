@@ -150,9 +150,9 @@ security weight.)
   `/api/auth/microsoft`, full page navigation), a discreet "Admin? Sign in with
   a password" link revealing the email + password form. Error message from
   `?error=` shown above the button. `EmailStep` and `SignupStep` are deleted.
-- New route `/login/callback`: reads the token from the fragment, clears it from
-  the address bar, fetches `/api/me` with it, saves the session, goes to `/`.
-- `api.js`: `loginWithToken(token)`; remove `lookupEmail` and `signup`.
+- New route `/login/callback`: calls `POST /api/auth/microsoft/session` once
+  (StrictMode-safe), saves the returned session, goes to `/` (cookie handoff).
+- `api.js`: `finishMicrosoftLogin()`; remove `lookupEmail` and `signup`.
 - `role === 'admin'` checks in `App.jsx`, `Sidebar.jsx`, `AppShell.jsx` become a
   staff check; the Accounts route and nav item stay admin only.
 - Accounts page: "Add teacher" modal (name + email), a role change row action

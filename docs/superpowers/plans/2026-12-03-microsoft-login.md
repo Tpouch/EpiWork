@@ -157,11 +157,11 @@
 
 **Interfaces:**
 - Consumes: backend redirects and error codes from Task 4.
-- Produces (api.js): `MICROSOFT_LOGIN_URL = '/api/auth/microsoft'`; `api.loginWithToken(token) -> user` (saves `{ token, user: null }`, GETs `/me`, saves `{ token, user }`). Removes `api.lookupEmail`, `api.signup`.
+- Produces (api.js): `MICROSOFT_LOGIN_URL = '/api/auth/microsoft'`; `api.finishMicrosoftLogin() -> user` (POSTs `/auth/microsoft/session`, saves `{ token, user }`; replaced `loginWithToken` after the security review). Removes `api.lookupEmail`, `api.signup`.
 
 - [ ] **Step 1: Implement api.js changes.**
 - [ ] **Step 2: Implement the Login page.** Main column: eyebrow "Sign in", title, `MicrosoftButton` (an `<a href={MICROSOFT_LOGIN_URL}>` styled as a large pill button with `ButtonNub`, label "Sign in with Microsoft", hint "Use your Epitech account"), the error message for `?error=` above it, and a text link "Admin? Sign in with a password" that swaps in `AdminPasswordForm` (with a "Back" link and the static hint "Students and teachers sign in with Microsoft."). Messages keyed by code in `Login.jsx`; unknown code → "Sign-in failed. Try again." Keep the brand panel and the join code hint.
-- [ ] **Step 3: Implement `LoginCallback`.** Read the token from `location.hash` in a `useState` initializer (React StrictMode runs effects twice), clear the hash with `history.replaceState`, call `api.loginWithToken`, then `globalThis.location.assign('/')`. While waiting show "Signing you in..."; on failure or missing token show the error and a link back to `/login`.
+- [ ] **Step 3: Implement `LoginCallback`.** On mount, call `api.finishMicrosoftLogin()` once (a `useRef` guard: React StrictMode runs effects twice and the cookie is single-use), then `globalThis.location.assign("/")`. While waiting show "Signing you in..."; on failure show the error and a link back to `/login`. (Changed from the token-in-fragment version after a security review.)
 - [ ] **Step 4: Run** `pnpm build` (in `frontend/`) → succeeds; `grep -rn "lookupEmail\|signup" frontend/src` → nothing.
 - [ ] **Step 5: Commit** `feat(frontend): sign in with Microsoft`
 
