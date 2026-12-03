@@ -1,23 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 
-// Read once in a state initializer: StrictMode runs effects twice and the hash is cleared here.
-function takeTokenFromHash() {
-  const token = new URLSearchParams(globalThis.location.hash.slice(1)).get('token');
-  globalThis.history.replaceState(null, '', globalThis.location.pathname);
-  return token;
-}
-
 export default function LoginCallback() {
-  const [token] = useState(takeTokenFromHash);
-  const [failure, setFailure] = useState(token ? '' : 'No sign-in token received.');
+  const [failure, setFailure] = useState('');
+  // StrictMode runs the effect twice, but the backend hands the session over only once.
+  const started = useRef(false);
 
   useEffect(() => {
-    if (!token) return;
+    if (started.current) return;
+    started.current = true;
     async function finishLogin() {
       try {
-        await api.loginWithToken(token);
+        await api.finishMicrosoftLogin();
         // Full reload so App re-reads the stored user and picks the right routes.
         globalThis.location.assign('/');
       } catch (err) {
@@ -25,7 +20,7 @@ export default function LoginCallback() {
       }
     }
     finishLogin();
-  }, [token]);
+  }, []);
 
   return (
     <main className="flex min-h-dvh items-center justify-center p-6">

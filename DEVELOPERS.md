@@ -117,6 +117,8 @@ What happens on sign-in. Accounts are matched on the Microsoft **UPN** (the `pre
 - An admin is refused (`ADMIN_USE_PASSWORD`) and signs in with their password.
 - Errors come back to the login page as `/login?error=<CODE>`: `MICROSOFT_NOT_CONFIGURED`, `MICROSOFT_CANCELLED`, `MICROSOFT_FAILED`, `MICROSOFT_STATE_INVALID` (the sign-in took longer than 10 minutes, the backend restarted, the callback page was reloaded, or the sign-in was finished in another browser), `ADMIN_USE_PASSWORD`, `NOT_EPITECH_ACCOUNT`.
 
+After a successful sign-in the callback sets the session token in a 60 second `HttpOnly` cookie (`epiwork_ms_session`, same `Secure` rule) and redirects to `/login/callback`; the page calls `POST /api/auth/microsoft/session`, which clears the cookie and returns `{ token, user }`, or `400 NO_PENDING_SIGN_IN` when there is no sign-in in progress.
+
 Pending sign-ins (`state`, `nonce`, PKCE verifier) are kept in memory for 10 minutes, which assumes a single backend process. The `state` is also stored in a 10 minute `HttpOnly` cookie (`epiwork_ms_state`, `Secure` when `APP_URL` is `https:`) and the callback refuses a `state` that does not match it, so a callback link finished by someone else cannot sign your browser in to their account.
 
 ## Running with Docker
@@ -206,7 +208,7 @@ React page → api.js → /api (Vite proxy) → Express route → feature module
 
 ### Authentication
 
-- Students and teachers sign in with Microsoft (see [Microsoft sign-in (Entra ID)](#microsoft-sign-in-entra-id)); only admins have a password. The Microsoft callback hands the session token to the frontend in the URL fragment (`/login/callback#token=...`), so it never reaches a server log.
+- Students and teachers sign in with Microsoft (see [Microsoft sign-in (Entra ID)](#microsoft-sign-in-entra-id)); only admins have a password. The Microsoft callback never puts the session token in a URL (a crafted `/login/callback#token=...` link would sign a victim in to someone else's account): it stores it in a 60 second `HttpOnly` cookie (`epiwork_ms_session`), redirects to `/login/callback`, and the page trades the cookie for the session with `POST /auth/microsoft/session`.
 - Passwords are hashed with Node's built-in `crypto.scrypt` and a random salt.
 - Logging in creates a row in `Session` holding the **hash** of a random token. The client stores the token and sends it as `Authorization: Bearer <token>`.
 - `attachUser` resolves the token to a user on every request. `requireUser` answers 401 without a user, `requireStaff` answers 403 for anyone but a teacher or an admin, and `requireAdmin` answers 403 for a non-admin.
@@ -265,7 +267,7 @@ Every route is under `/api`. "Admin" means `requireAdmin`; "User" means any logg
 
 | Area | Endpoints | Access |
 |---|---|---|
-| Auth | `POST /auth/login` (admins only), `GET /auth/microsoft`, `/auth/microsoft/callback` (redirects) | Public |
+| Auth | `POST /auth/login` (admins only), `GET /auth/microsoft`, `/auth/microsoft/callback` (redirects), `POST /auth/microsoft/session` (trades the handover cookie for `{ token, user }`) | Public |
 | Auth | `POST /auth/logout` | User |
 | My account | `GET/PATCH /me`, `PATCH /me/appearance`, `POST /me/password` | User |
 | Accounts | `GET/POST /accounts`, `POST /accounts/:id/password`, `DELETE /accounts/:id` | Admin |

@@ -67,17 +67,7 @@ async function startSession(path, body) {
 
 export const api = {
   login: (email, password) => startSession('/auth/login', { email, password }),
-  loginWithToken: async (token) => {
-    saveSession({ token, user: null });
-    try {
-      const user = await request('/me');
-      saveSession({ token, user });
-      return user;
-    } catch (err) {
-      saveSession(null);
-      throw err;
-    }
-  },
+  finishMicrosoftLogin: () => startSession('/auth/microsoft/session', {}),
   logout: async () => {
     try {
       await request('/auth/logout', { method: 'POST', body: {} });
