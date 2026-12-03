@@ -109,7 +109,7 @@ export default function DocsEditor() {
       </header>
       {error && <p role="alert" className="rounded-field bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
       <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
-        <nav aria-label="Doc pages" className="flex flex-col gap-0.5 rounded-card bg-surface p-3 ring-1 ring-line lg:sticky lg:top-20">
+        <nav aria-label="Doc pages" className="flex flex-col gap-0.5 rounded-card bg-surface p-3 ring-1 ring-line lg:sticky lg:top-4">
           <p className="eyebrow px-3 pt-1 pb-2">Pages</p>
           {pages.map((page) => (
             <button
