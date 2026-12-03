@@ -1,6 +1,6 @@
 const express = require('express');
 const prisma = require('../db');
-const { requireAdmin } = require('../middleware/auth');
+const { requireStaff } = require('../middleware/auth');
 const { parseSlug } = require('../workshops/slug');
 const router = express.Router();
 
@@ -10,7 +10,7 @@ function isValidIcon(icon) {
   return typeof icon === 'string' && icon.trim() !== '' && icon.length <= 16;
 }
 
-router.get('/workshops', requireAdmin, async (req, res) => {
+router.get('/workshops', requireStaff, async (req, res) => {
   const workshops = await prisma.workshop.findMany({
     include: {
       steps: ORDERED,
@@ -23,7 +23,7 @@ router.get('/workshops', requireAdmin, async (req, res) => {
   res.json(workshops);
 });
 
-router.get('/workshops/:id', requireAdmin, async (req, res) => {
+router.get('/workshops/:id', requireStaff, async (req, res) => {
   const workshop = await prisma.workshop.findUnique({
     where: { id: Number(req.params.id) },
     include: { steps: ORDERED, sections: ORDERED, docPages: ORDERED },
@@ -32,7 +32,7 @@ router.get('/workshops/:id', requireAdmin, async (req, res) => {
   res.json(workshop);
 });
 
-router.post('/workshops', requireAdmin, async (req, res) => {
+router.post('/workshops', requireStaff, async (req, res) => {
   const { title, description, icon } = req.body ?? {};
   if (!String(title ?? '').trim()) return res.status(400).json({ error: 'Title cannot be empty.' });
   if (icon !== undefined && !isValidIcon(icon)) return res.status(400).json({ error: 'Icon must be a single emoji.' });
@@ -42,7 +42,7 @@ router.post('/workshops', requireAdmin, async (req, res) => {
   res.status(201).json(workshop);
 });
 
-router.patch('/workshops/:id', requireAdmin, async (req, res) => {
+router.patch('/workshops/:id', requireStaff, async (req, res) => {
   const { title, description, icon } = req.body ?? {};
   if (title !== undefined && !String(title).trim()) {
     return res.status(400).json({ error: 'Title cannot be empty.' });
@@ -64,7 +64,7 @@ router.patch('/workshops/:id', requireAdmin, async (req, res) => {
   }
 });
 
-router.delete('/workshops/:id', requireAdmin, async (req, res) => {
+router.delete('/workshops/:id', requireStaff, async (req, res) => {
   const workshopId = Number(req.params.id);
   await prisma.$transaction([
     prisma.participation.deleteMany({ where: { workshopId } }),

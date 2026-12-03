@@ -1,6 +1,6 @@
 const express = require('express');
 const prisma = require('../db');
-const { requireAdmin, requireUser } = require('../middleware/auth');
+const { requireStaff, requireUser } = require('../middleware/auth');
 const { ensureProgress, submitAnswer, unlockStep, toggleHelp, unlockSolution, resolveQcmAlert, resolveFlagLock } = require('../progress/stateMachine');
 const { participantStep } = require('../progress/stepVisibility');
 const { SessionError, unlockSolutionForAll } = require('../sessions/session');
@@ -74,7 +74,7 @@ router.post('/steps/:id/help', requireUser, async (req, res) => {
   res.json(result);
 });
 
-router.post('/steps/:id/unlock', requireAdmin, async (req, res) => {
+router.post('/steps/:id/unlock', requireStaff, async (req, res) => {
   try {
     const result = await unlockStep(prisma, Number(req.params.id), Number(req.body.studentId));
     res.json(result);
@@ -83,12 +83,12 @@ router.post('/steps/:id/unlock', requireAdmin, async (req, res) => {
   }
 });
 
-router.post('/steps/:id/resolve-help', requireAdmin, async (req, res) => {
+router.post('/steps/:id/resolve-help', requireStaff, async (req, res) => {
   const result = await toggleHelp(prisma, Number(req.params.id), Number(req.body.studentId), false);
   res.json(result);
 });
 
-router.get('/workshops/:id/progress', requireAdmin, async (req, res) => {
+router.get('/workshops/:id/progress', requireStaff, async (req, res) => {
   const workshopId = Number(req.params.id);
   const students = await prisma.user.findMany({ where: { role: 'student' }, select: PUBLIC_FIELDS });
   const steps = await prisma.step.findMany({ where: { workshopId }, orderBy: { order: 'asc' } });
@@ -101,7 +101,7 @@ router.get('/workshops/:id/progress', requireAdmin, async (req, res) => {
   res.json({ steps, students: data });
 });
 
-router.get('/admin/feed', requireAdmin, async (req, res) => {
+router.get('/admin/feed', requireStaff, async (req, res) => {
   const rows = await prisma.stepProgress.findMany({
     where: { OR: [{ status: 'pending_review' }, { helpRequested: true }] },
     include: { step: { include: { workshop: true } } },
@@ -119,7 +119,7 @@ router.get('/admin/feed', requireAdmin, async (req, res) => {
   res.json(feed);
 });
 
-router.post('/steps/:id/unlock-solution', requireAdmin, async (req, res) => {
+router.post('/steps/:id/unlock-solution', requireStaff, async (req, res) => {
   try {
     res.json(await unlockSolution(prisma, Number(req.params.id), Number(req.body.studentId)));
   } catch (err) {
@@ -127,7 +127,7 @@ router.post('/steps/:id/unlock-solution', requireAdmin, async (req, res) => {
   }
 });
 
-router.post('/steps/:id/unlock-solution-all', requireAdmin, async (req, res) => {
+router.post('/steps/:id/unlock-solution-all', requireStaff, async (req, res) => {
   try {
     res.json(await unlockSolutionForAll(prisma, Number(req.params.id)));
   } catch (err) {
@@ -136,7 +136,7 @@ router.post('/steps/:id/unlock-solution-all', requireAdmin, async (req, res) => 
   }
 });
 
-router.post('/steps/:id/resolve-qcm', requireAdmin, async (req, res) => {
+router.post('/steps/:id/resolve-qcm', requireStaff, async (req, res) => {
   try {
     res.json(await resolveQcmAlert(prisma, Number(req.params.id), Number(req.body.studentId)));
   } catch (err) {
@@ -144,7 +144,7 @@ router.post('/steps/:id/resolve-qcm', requireAdmin, async (req, res) => {
   }
 });
 
-router.post('/steps/:id/resolve-flag', requireAdmin, async (req, res) => {
+router.post('/steps/:id/resolve-flag', requireStaff, async (req, res) => {
   try {
     res.json(await resolveFlagLock(prisma, Number(req.params.id), Number(req.body.studentId)));
   } catch (err) {

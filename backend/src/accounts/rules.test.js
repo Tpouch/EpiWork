@@ -8,6 +8,7 @@ const {
   validateAccentColor,
   canDeleteAccount,
   signupKind,
+  isStaff,
 } = require('./rules');
 
 describe('validatePassword', () => {
@@ -124,5 +125,17 @@ describe('validateAccentColor', () => {
     expect(validateAccentColor('blue')).toBe('Pick one of the available accent colors.');
     expect(validateAccentColor('#b7ff4c')).not.toBeNull();
     expect(validateAccentColor(undefined)).not.toBeNull();
+  });
+});
+
+describe('isStaff', () => {
+  test('is true for admin and teacher', () => {
+    expect(isStaff('admin')).toBe(true);
+    expect(isStaff('teacher')).toBe(true);
+  });
+
+  test('is false for a student or an unknown role', () => {
+    expect(isStaff('student')).toBe(false);
+    expect(isStaff(undefined)).toBe(false);
   });
 });

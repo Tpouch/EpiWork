@@ -1,11 +1,16 @@
 const { nameFromEpitechEmail } = require('../sessions/joinIdentity');
 
 const DEFAULT_ADMIN_EMAIL = 'admin@devgoblin.fr';
+const STAFF_ROLES = ['admin', 'teacher'];
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_NAME_LENGTH = 80;
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 // Names only: the frontend owns the exact colors (all readable with dark text).
 const ACCENT_COLORS = ['lime', 'yellow', 'orange', 'pink', 'violet', 'cyan', 'green'];
+
+function isStaff(role) {
+  return STAFF_ROLES.includes(role);
+}
 
 function validatePassword(password) {
   if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
@@ -57,4 +62,6 @@ module.exports = {
   validateAccentColor,
   canDeleteAccount,
   signupKind,
+  STAFF_ROLES,
+  isStaff,
 };
