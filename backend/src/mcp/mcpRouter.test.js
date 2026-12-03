@@ -23,7 +23,7 @@ describe('MCP endpoint', () => {
     await prisma.user.create({ data: { name: 'Lea Martin', email: 'lea.martin@epitech.eu', role: 'student', passwordHash } });
     const app = express();
     app.use(express.json());
-    app.use(createMcpRouter({ prisma, publicUrl: 'http://localhost' }));
+    app.use(createMcpRouter({ prisma, appUrl: 'http://localhost' }));
     server = app.listen(0);
     base = `http://127.0.0.1:${server.address().port}`;
   });

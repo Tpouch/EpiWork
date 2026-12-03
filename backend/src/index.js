@@ -36,8 +36,8 @@ app.use('/api', sessionRoutes);
 app.use('/api', runRoutes);
 app.use('/api', checkerRoutes);
 
-if (process.env.PUBLIC_URL) {
-  app.use(createMcpRouter({ prisma, publicUrl: process.env.PUBLIC_URL }));
+if (process.env.APP_URL) {
+  app.use(createMcpRouter({ prisma, appUrl: process.env.APP_URL }));
 }
 
 const PORT = process.env.PORT || 4000;
@@ -47,8 +47,8 @@ async function start() {
   if (result === 'missing-password') {
     console.warn('ADMIN_PASSWORD is not set: the default admin account was not created.');
   }
-  if (!process.env.PUBLIC_URL) {
-    console.warn('PUBLIC_URL is not set: the admin MCP endpoint is disabled.');
+  if (!process.env.APP_URL) {
+    console.warn('APP_URL is not set: the admin MCP endpoint is disabled.');
   }
   app.listen(PORT, () => console.log(`EpiWork backend listening on :${PORT}`));
 }

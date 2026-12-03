@@ -53,11 +53,11 @@ cp backend/.env.example .env
 | `DATABASE_URL` | yes | SQLite file, e.g. `file:./prisma/dev.db` (resolved from `backend/`). |
 | `ADMIN_PASSWORD` | yes | Initial password of the default admin `admin@devgoblin.fr`. Only used while that account has no password: once changed from "My account", the app wins over `.env`. |
 | `PORT` | no | API port, `4000` by default. |
-| `PUBLIC_URL` | no | Public address of the app, e.g. `http://localhost:5173` in development. Enables the admin MCP endpoint (see [MCP pour les admins](#mcp-pour-les-admins)); without it the endpoint is off. Set it in the root `.env` for Docker too. |
+| `APP_PORT` | no | Docker only: host port where the app (frontend container) is published, `5173` by default. If the site is opened directly on this port, `APP_URL` must use it too. |
 | `MICROSOFT_TENANT_ID` | for Microsoft sign-in | Directory (tenant) id of the Epitech Entra ID tenant. |
 | `MICROSOFT_CLIENT_ID` | for Microsoft sign-in | Application (client) id of the EpiWork app registration. |
 | `MICROSOFT_CLIENT_SECRET` | for Microsoft sign-in | Client secret value of that app registration. Keep it private. |
-| `APP_URL` | for Microsoft sign-in | Address of the app in the browser, e.g. `https://epiwork.devgoblin.fr`, or `http://localhost:5173` in development. The redirect URI is `<APP_URL>/api/auth/microsoft/callback`. |
+| `APP_URL` | for Microsoft sign-in | Address of the app in the browser, e.g. `https://epiwork.devgoblin.fr`, or `http://localhost:5173` in development. The redirect URI is `<APP_URL>/api/auth/microsoft/callback`. Also enables the admin MCP endpoint (see [MCP pour les admins](#mcp-pour-les-admins)); without it the endpoint is off. |
 
 Students and teachers sign in with Microsoft only. If any of these four variables is missing, the Microsoft button sends you back to the login page with `MICROSOFT_NOT_CONFIGURED`; the admin password login keeps working. See [Microsoft sign-in (Entra ID)](#microsoft-sign-in-entra-id).
 
@@ -131,7 +131,7 @@ docker compose up --build
 ```
 
 - **backend** (port 4000): on each start the entrypoint runs `prisma migrate deploy`, then seeds the database **once** (a `/data/.seeded` marker prevents re-seeding). The SQLite file lives in the `backend-data` volume at `/data/dev.db`. Its variables (`ADMIN_PASSWORD`, `WORKSHOP_SECRET`, `PUBLIC_API_URL`, the `MICROSOFT_*` ones and `APP_URL`) are listed as `${VAR}` in `docker-compose.yml`: locally they come from the shell or the root `.env`; on Coolify they appear in the service's environment variables, where you set them.
-- **frontend** (port 5173): serves the **production build** with `vite preview`, proxying `/api` to the backend container. The dev server is not used in Docker because its on-the-fly dependency bundling breaks behind a reverse proxy.
+- **frontend** (port 5173, or `APP_PORT` on the host): serves the **production build** with `vite preview`, proxying `/api` to the backend container. The dev server is not used in Docker because its on-the-fly dependency bundling breaks behind a reverse proxy.
 - Both containers run as the unprivileged `node` user.
 
 `docker compose watch` syncs `backend/src` and restarts the API on change, and rebuilds an image when its `package.json` or lockfile changes. The frontend serves a build, so frontend source changes only show up after a rebuild.
@@ -287,12 +287,12 @@ The route files in `backend/src/routes/` are the reference for exact payloads.
 
 ## MCP pour les admins
 
-When `PUBLIC_URL` is set, the backend exposes an MCP endpoint at `<PUBLIC_URL>/api/mcp` so admins can edit workshops from Claude. It is protected by OAuth: Claude registers itself, sends the admin to a login page served by EpiWork, and receives a token tied to an admin session. Students are refused. The OAuth routes (`/authorize`, `/token`, `/register`, `/.well-known/...`) sit at the root, which is why the Vite dev server proxies them to the backend.
+When `APP_URL` is set, the backend exposes an MCP endpoint at `<APP_URL>/api/mcp` so admins can edit workshops from Claude. It is protected by OAuth: Claude registers itself, sends the admin to a login page served by EpiWork, and receives a token tied to an admin session. Students are refused. The OAuth routes (`/authorize`, `/token`, `/register`, `/.well-known/...`) sit at the root, which is why the Vite dev server proxies them to the backend.
 
-`PUBLIC_URL` must be an origin only (no path), and HTTPS unless the host is `localhost` or `127.0.0.1`; otherwise the backend refuses to start.
+`APP_URL` must be an origin only (no path), and HTTPS unless the host is `localhost` or `127.0.0.1`; otherwise the backend refuses to start.
 
-- **claude.ai**: Settings, Connectors, Add custom connector, then enter `<PUBLIC_URL>/api/mcp`. `PUBLIC_URL` must be an HTTPS address claude.ai can reach.
-- **Claude Code**: `claude mcp add --transport http epiwork <PUBLIC_URL>/api/mcp`.
+- **claude.ai**: Settings, Connectors, Add custom connector, then enter `<APP_URL>/api/mcp`. `APP_URL` must be an HTTPS address claude.ai can reach.
+- **Claude Code**: `claude mcp add --transport http epiwork <APP_URL>/api/mcp`.
 - Active workshops are read-only for the MCP: edits to a workshop that is live are refused.
 
 The code is in `backend/src/mcp/`.
