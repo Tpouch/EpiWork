@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { currentUser } from './api';
 import { applyAccent } from './lib/accent';
 import Login from './pages/Login';
+import LoginCallback from './pages/LoginCallback';
 import Account from './pages/Account';
 import NotFound from './pages/NotFound';
 import AppShell from './components/AppShell';
@@ -37,6 +38,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/login/callback" element={<LoginCallback />} />
       <Route path="/join" element={<Navigate to="/" replace />} />
       <Route
         path="/*"

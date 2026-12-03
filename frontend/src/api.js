@@ -1,4 +1,5 @@
 const BASE = '/api';
+export const MICROSOFT_LOGIN_URL = `${BASE}/auth/microsoft`;
 const SESSION_KEY = 'epiwork_session';
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
@@ -65,9 +66,18 @@ async function startSession(path, body) {
 }
 
 export const api = {
-  lookupEmail: (email) => request('/auth/lookup', { method: 'POST', body: { email } }),
   login: (email, password) => startSession('/auth/login', { email, password }),
-  signup: (email, password) => startSession('/auth/signup', { email, password }),
+  loginWithToken: async (token) => {
+    saveSession({ token, user: null });
+    try {
+      const user = await request('/me');
+      saveSession({ token, user });
+      return user;
+    } catch (err) {
+      saveSession(null);
+      throw err;
+    }
+  },
   logout: async () => {
     try {
       await request('/auth/logout', { method: 'POST', body: {} });
