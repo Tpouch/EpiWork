@@ -9,10 +9,10 @@ const { renderAuthorizePage } = require('./loginPage');
 const { createOAuthLoginRouter } = require('./oauthLogin');
 const { registerTools } = require('./tools');
 
-function createMcpRouter({ prisma, publicUrl }) {
+function createMcpRouter({ prisma, appUrl }) {
   const codes = createAuthCodeStore();
   const provider = createOAuthProvider({ prisma, codes, renderAuthorizePage });
-  const resourceUrl = new URL('/api/mcp', publicUrl);
+  const resourceUrl = new URL('/api/mcp', appUrl);
 
   // Stateless: every request gets its own server and transport.
   async function handleMcp(req, res) {
@@ -35,7 +35,7 @@ function createMcpRouter({ prisma, publicUrl }) {
   const router = express.Router();
   router.use(mcpAuthRouter({
     provider,
-    issuerUrl: new URL(publicUrl),
+    issuerUrl: new URL(appUrl),
     resourceServerUrl: resourceUrl,
     resourceName: 'EpiWork',
   }));
