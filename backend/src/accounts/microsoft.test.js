@@ -5,7 +5,7 @@ const {
   authorizeUrl,
   exchangeCode,
   checkClaims,
-  emailFromClaims,
+  usernameFromClaims,
   callbackFailure,
   readCookie,
   stateMatchesCookie,
@@ -113,6 +113,7 @@ describe('exchangeCode', () => {
     const [url, init] = fetchFn.mock.calls[0];
     expect(url).toBe('https://login.microsoftonline.com/tenant-1/oauth2/v2.0/token');
     expect(init.method).toBe('POST');
+    expect(init.signal).toBeInstanceOf(AbortSignal);
     expect(Object.fromEntries(new URLSearchParams(init.body))).toEqual({
       client_id: 'client-1',
       client_secret: 'secret-1',
@@ -173,17 +174,17 @@ describe('checkClaims', () => {
   });
 });
 
-describe('emailFromClaims', () => {
-  test('uses the email claim, normalized', () => {
-    expect(emailFromClaims({ email: ' Lea.Martin@Epitech.eu ', preferred_username: 'x@epitech.eu' })).toBe('lea.martin@epitech.eu');
+describe('usernameFromClaims', () => {
+  test('uses preferred_username even when email differs', () => {
+    expect(usernameFromClaims({ email: 'teacher@epitech.eu', preferred_username: 'lea.martin@epitech.eu' })).toBe('lea.martin@epitech.eu');
   });
 
-  test('falls back to preferred_username and lowercases it', () => {
-    expect(emailFromClaims({ preferred_username: 'Lea.Martin@EPITECH.EU' })).toBe('lea.martin@epitech.eu');
+  test('ignores email alone', () => {
+    expect(usernameFromClaims({ email: 'lea.martin@epitech.eu' })).toBe('');
   });
 
-  test('returns an empty string without either claim', () => {
-    expect(emailFromClaims({})).toBe('');
+  test('normalizes preferred_username', () => {
+    expect(usernameFromClaims({ preferred_username: ' Lea.Martin@EPITECH.EU ' })).toBe('lea.martin@epitech.eu');
   });
 });
 

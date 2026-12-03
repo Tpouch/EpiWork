@@ -93,7 +93,7 @@ Open `http://localhost:5173`. Vite proxies `/api` to `http://localhost:4000`; se
 | Default admin | `admin@devgoblin.fr` | `ADMIN_PASSWORD` from `.env` |
 | Seeded students | `alice.martin@epitech.eu`, `bilal.haddad@epitech.eu`, `chloe.bernard@epitech.eu` | none: they cannot sign in |
 
-Only admins have a password. Students and teachers sign in with Microsoft: the seeded students are demo data and cannot sign in, since nobody owns those Microsoft accounts. To try the student side locally, sign in with your own `@epitech.eu` Microsoft account (an unknown `@epitech.eu` account is created as a student on its first sign-in). Teachers and other admins are added from the **Accounts** page. The seed also creates one demo workshop, *Networking Basics* (3 steps, 1 checkpoint).
+Only admins have a password. Students and teachers sign in with Microsoft: the seeded students are demo data and cannot sign in, since nobody owns those Microsoft accounts. To try the student side locally, sign in with your own `@epitech.eu` Microsoft account (an unknown `@epitech.eu` UPN is created as a student on its first sign-in). Teachers and other admins are added from the **Accounts** page. The seed also creates one demo workshop, *Networking Basics* (3 steps, 1 checkpoint).
 
 ### Microsoft sign-in (Entra ID)
 
@@ -109,11 +109,11 @@ Students and teachers sign in through an app registered in the Epitech Entra ID 
 
 Set `APP_URL` to the address the browser uses (`http://localhost:5173` in development), then restart the backend.
 
-What happens on sign-in:
+What happens on sign-in. Accounts are matched on the Microsoft **UPN** (the `preferred_username` claim), compared with the account's email. The `email` claim is never used: users and guests can change it, so trusting it would let someone take over another account. A member's UPN must be on a domain the tenant has verified, and a guest's UPN is their home one, so it cannot collide with an `@epitech.eu` account. When an admin adds a teacher, the email entered must be that teacher's UPN.
 
-- An existing student or teacher is signed in to their account, whatever their email domain.
-- An unknown account with an `@epitech.eu` email is created as a student, named from the Microsoft profile.
-- An unknown account with any other email is refused (`NOT_EPITECH_ACCOUNT`): guests invited into the tenant are not students.
+- An existing student or teacher whose email equals the UPN is signed in to that account, whatever the domain.
+- An unknown `@epitech.eu` UPN is created as a student, named from the Microsoft profile.
+- An unknown UPN on any other domain is refused (`NOT_EPITECH_ACCOUNT`): guests invited into the tenant are not students.
 - An admin is refused (`ADMIN_USE_PASSWORD`) and signs in with their password.
 - Errors come back to the login page as `/login?error=<CODE>`: `MICROSOFT_NOT_CONFIGURED`, `MICROSOFT_CANCELLED`, `MICROSOFT_FAILED`, `MICROSOFT_STATE_INVALID` (the sign-in took longer than 10 minutes, the backend restarted, the callback page was reloaded, or the sign-in was finished in another browser), `ADMIN_USE_PASSWORD`, `NOT_EPITECH_ACCOUNT`.
 
@@ -209,7 +209,7 @@ React page → api.js → /api (Vite proxy) → Express route → feature module
 - Students and teachers sign in with Microsoft (see [Microsoft sign-in (Entra ID)](#microsoft-sign-in-entra-id)); only admins have a password. The Microsoft callback hands the session token to the frontend in the URL fragment (`/login/callback#token=...`), so it never reaches a server log.
 - Passwords are hashed with Node's built-in `crypto.scrypt` and a random salt.
 - Logging in creates a row in `Session` holding the **hash** of a random token. The client stores the token and sends it as `Authorization: Bearer <token>`.
-- `attachUser` resolves the token to a user on every request. `requireUser` answers 401 without a user, and `requireAdmin` answers 403 for a non-admin.
+- `attachUser` resolves the token to a user on every request. `requireUser` answers 401 without a user, `requireStaff` answers 403 for anyone but a teacher or an admin, and `requireAdmin` answers 403 for a non-admin.
 - Changing your own password logs out your other sessions. An admin password reset logs out every session of that user.
 - Guardrails: the default admin's name and email are locked, you cannot delete yourself, and the last admin cannot be deleted.
 

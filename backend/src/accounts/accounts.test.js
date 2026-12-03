@@ -1,8 +1,10 @@
 const prisma = require('../db');
 const { hashPassword } = require('./passwords');
+const { readConfig, createPendingStore } = require('./microsoft');
 const {
   login,
   loginWithMicrosoft,
+  completeMicrosoftLogin,
   startSession,
   logout,
   findSessionByToken,
@@ -20,6 +22,49 @@ async function resetDb() {
 async function createUser({ name = 'Sam Durand', email = 'sam@devgoblin.fr', role = 'admin', password = 'admin1234' } = {}) {
   const passwordHash = password ? await hashPassword(password) : null;
   return prisma.user.create({ data: { name, email, role, passwordHash } });
+}
+
+const MICROSOFT_CONFIG = readConfig({
+  MICROSOFT_TENANT_ID: 'tenant-1',
+  MICROSOFT_CLIENT_ID: 'client-1',
+  MICROSOFT_CLIENT_SECRET: 'secret-1',
+  APP_URL: 'https://epiwork.example.com',
+});
+const NOW = 1_000_000_000_000;
+
+function microsoftClaims(overrides = {}) {
+  return {
+    aud: 'client-1',
+    tid: 'tenant-1',
+    iss: 'https://login.microsoftonline.com/tenant-1/v2.0',
+    nonce: 'nonce-1',
+    exp: NOW / 1000 + 60,
+    preferred_username: 'lea.martin@epitech.eu',
+    name: 'Léa Martin',
+    ...overrides,
+  };
+}
+
+function tokenEndpointReturning(claims) {
+  const idToken = `header.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`;
+  return async () => ({ ok: true, status: 200, json: async () => ({ id_token: idToken }) });
+}
+
+function startMicrosoftLogin() {
+  const pending = createPendingStore({ now: () => NOW });
+  const state = pending.add({ nonce: 'nonce-1', verifier: 'verifier-1' });
+  return { pending, state };
+}
+
+function completeWith(claims, { pending, state }) {
+  return completeMicrosoftLogin(prisma, {
+    config: MICROSOFT_CONFIG,
+    pending,
+    state,
+    code: 'code-1',
+    now: NOW,
+    fetchFn: tokenEndpointReturning(claims),
+  });
 }
 
 describe('accounts: authentication', () => {
@@ -164,6 +209,45 @@ describe('accounts: authentication', () => {
     await expect(loginWithMicrosoft(prisma, { email: 'lea@gmail.com', name: 'Lea' }))
       .rejects.toMatchObject({ status: 403, code: 'NOT_EPITECH_ACCOUNT' });
     expect(await prisma.user.count()).toBe(0);
+  });
+
+  test('completeMicrosoftLogin creates a student for a new @epitech.eu UPN with a working token', async () => {
+    const { token } = await completeWith(microsoftClaims(), startMicrosoftLogin());
+    const session = await findSessionByToken(prisma, token);
+    expect(session.user).toMatchObject({ email: 'lea.martin@epitech.eu', name: 'Léa Martin', role: 'student' });
+  });
+
+  test('completeMicrosoftLogin refuses a replayed state with MICROSOFT_STATE_INVALID', async () => {
+    const login = startMicrosoftLogin();
+    await completeWith(microsoftClaims(), login);
+    await expect(completeWith(microsoftClaims(), login)).rejects.toMatchObject({ code: 'MICROSOFT_STATE_INVALID' });
+  });
+
+  test('completeMicrosoftLogin refuses a wrong nonce with MICROSOFT_FAILED', async () => {
+    await expect(completeWith(microsoftClaims({ nonce: 'other' }), startMicrosoftLogin()))
+      .rejects.toMatchObject({ code: 'MICROSOFT_FAILED' });
+    expect(await prisma.user.count()).toBe(0);
+  });
+
+  test('completeMicrosoftLogin refuses claims without preferred_username with MICROSOFT_FAILED', async () => {
+    const claims = microsoftClaims({ preferred_username: undefined, email: 'lea.martin@epitech.eu' });
+    await expect(completeWith(claims, startMicrosoftLogin())).rejects.toMatchObject({ code: 'MICROSOFT_FAILED' });
+    expect(await prisma.user.count()).toBe(0);
+  });
+
+  test('completeMicrosoftLogin refuses an admin with ADMIN_USE_PASSWORD', async () => {
+    await createUser();
+    await expect(completeWith(microsoftClaims({ preferred_username: 'sam@devgoblin.fr' }), startMicrosoftLogin()))
+      .rejects.toMatchObject({ code: 'ADMIN_USE_PASSWORD' });
+  });
+
+  test('completeMicrosoftLogin matches the UPN, not a different email claim', async () => {
+    const tina = await createUser({ name: 'Tina Roux', email: 'tina@epitech.eu', role: 'teacher', password: null });
+    const claims = microsoftClaims({ email: 'tina@epitech.eu', preferred_username: 'lea.martin@epitech.eu' });
+    const { token } = await completeWith(claims, startMicrosoftLogin());
+    const session = await findSessionByToken(prisma, token);
+    expect(session.user.id).not.toBe(tina.id);
+    expect(session.user.email).toBe('lea.martin@epitech.eu');
   });
 
   test('ensureDefaultAdmin does nothing without a password', async () => {

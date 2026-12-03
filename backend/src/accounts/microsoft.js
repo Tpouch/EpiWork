@@ -4,6 +4,7 @@ const { normalizeEmail } = require('../sessions/joinIdentity');
 const LOGIN_HOST = 'https://login.microsoftonline.com';
 const SCOPE = 'openid profile email';
 const PENDING_TTL_MS = 10 * 60 * 1000;
+const TOKEN_REQUEST_TIMEOUT_MS = 10_000;
 
 function readConfig(env) {
   const {
@@ -87,6 +88,7 @@ function decodeIdToken(idToken) {
 async function exchangeCode(config, { code, verifier }, fetchFn = fetch) {
   const response = await fetchFn(endpoint(config, 'token'), {
     method: 'POST',
+    signal: AbortSignal.timeout(TOKEN_REQUEST_TIMEOUT_MS),
     body: new URLSearchParams({
       client_id: config.clientId,
       client_secret: config.clientSecret,
@@ -114,8 +116,11 @@ function checkClaims(claims, { clientId, tenantId, nonce, now }) {
   );
 }
 
-function emailFromClaims(claims) {
-  return normalizeEmail(claims.email) || normalizeEmail(claims.preferred_username);
+// Never the email claim: users and guests can change it, so it would let
+// someone take over an account (nOAuth). A member's UPN must be on a domain
+// the tenant verified, and a guest's UPN is their home one.
+function usernameFromClaims(claims) {
+  return normalizeEmail(claims.preferred_username);
 }
 
 function isFilled(value) {
@@ -154,7 +159,7 @@ module.exports = {
   authorizeUrl,
   exchangeCode,
   checkClaims,
-  emailFromClaims,
+  usernameFromClaims,
   callbackFailure,
   readCookie,
   stateMatchesCookie,

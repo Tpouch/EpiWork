@@ -13,6 +13,7 @@ const {
   microsoftSignInKind,
 } = require('./rules');
 const { normalizeEmail, nameFromEpitechEmail } = require('../sessions/joinIdentity');
+const { exchangeCode, checkClaims, usernameFromClaims } = require('./microsoft');
 
 const PUBLIC_FIELDS = { id: true, name: true, email: true, role: true, accentColor: true };
 const DEFAULT_ACCENT_COLOR = 'lime';
@@ -89,6 +90,28 @@ async function loginWithMicrosoft(prisma, { email, name }) {
     data: { name: fullName.slice(0, MAX_NAME_LENGTH).trim(), email: normalized, role: 'student' },
   });
   return startSession(prisma, user);
+}
+
+const MICROSOFT_FAILURES = {
+  MICROSOFT_STATE_INVALID: 'This sign-in expired or was already used. Try again.',
+  MICROSOFT_FAILED: 'Microsoft sign-in failed. Try again.',
+};
+
+function microsoftFailure(code) {
+  return new AccountError(400, code, MICROSOFT_FAILURES[code]);
+}
+
+// Errors from the token request itself are left unwrapped: they are unexpected
+// and the route logs them.
+async function completeMicrosoftLogin(prisma, { config, pending, state, code, now, fetchFn }) {
+  const entry = pending.take(state);
+  if (!entry) throw microsoftFailure('MICROSOFT_STATE_INVALID');
+  const claims = await exchangeCode(config, { code, verifier: entry.verifier }, fetchFn);
+  const expected = { clientId: config.clientId, tenantId: config.tenantId, nonce: entry.nonce, now };
+  if (!checkClaims(claims, expected)) throw microsoftFailure('MICROSOFT_FAILED');
+  const username = usernameFromClaims(claims);
+  if (!username) throw microsoftFailure('MICROSOFT_FAILED');
+  return loginWithMicrosoft(prisma, { email: username, name: claims.name });
 }
 
 async function logout(prisma, sessionId) {
@@ -264,6 +287,7 @@ module.exports = {
   startSession,
   login,
   loginWithMicrosoft,
+  completeMicrosoftLogin,
   logout,
   findSessionByToken,
   ensureDefaultAdmin,

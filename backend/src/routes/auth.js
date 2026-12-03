@@ -1,7 +1,7 @@
 const express = require('express');
 const prisma = require('../db');
 const { requireUser } = require('../middleware/auth');
-const { AccountError, login, loginWithMicrosoft, logout } = require('../accounts/accounts');
+const { AccountError, login, completeMicrosoftLogin, logout } = require('../accounts/accounts');
 const {
   PENDING_TTL_MS,
   readConfig,
@@ -9,9 +9,6 @@ const {
   createPendingStore,
   codeChallenge,
   authorizeUrl,
-  exchangeCode,
-  checkClaims,
-  emailFromClaims,
   callbackFailure,
   readCookie,
   stateMatchesCookie,
@@ -64,18 +61,18 @@ router.get('/auth/microsoft/callback', async (req, res) => {
   if (failure) return redirectToLogin(res, failure);
   const config = readConfig(process.env);
   if (!config) return redirectToLogin(res, 'MICROSOFT_NOT_CONFIGURED');
-  if (!stateMatchesCookie(readCookie(req.headers.cookie, STATE_COOKIE), req.query.state)) {
+  const { code, state } = req.query;
+  if (!stateMatchesCookie(readCookie(req.headers.cookie, STATE_COOKIE), state)) {
     return redirectToLogin(res, 'MICROSOFT_STATE_INVALID');
   }
-  const pending = pendingMicrosoftLogins.take(req.query.state);
-  if (!pending) return redirectToLogin(res, 'MICROSOFT_STATE_INVALID');
   try {
-    const claims = await exchangeCode(config, { code: req.query.code, verifier: pending.verifier });
-    const expected = { clientId: config.clientId, tenantId: config.tenantId, nonce: pending.nonce, now: Date.now() };
-    if (!checkClaims(claims, expected)) return redirectToLogin(res, 'MICROSOFT_FAILED');
-    const email = emailFromClaims(claims);
-    if (!email) return redirectToLogin(res, 'MICROSOFT_FAILED');
-    const { token } = await loginWithMicrosoft(prisma, { email, name: claims.name });
+    const { token } = await completeMicrosoftLogin(prisma, {
+      config,
+      pending: pendingMicrosoftLogins,
+      state,
+      code,
+      now: Date.now(),
+    });
     res.redirect(`/login/callback#token=${encodeURIComponent(token)}`);
   } catch (err) {
     if (err instanceof AccountError) return redirectToLogin(res, err.code);
