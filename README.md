@@ -51,7 +51,7 @@ The subjects are usually great. The activity often is not: the host knows the to
 
 ## What each person can do
 
-In the app, hosts have a **teacher** account, participants a **student** account, and **admins** manage the accounts. Students and teachers sign in with their Epitech Microsoft account; admins sign in with a password.
+In the app, hosts have a **teacher** account, participants a **student** account, and **admins** manage the accounts. Students and teachers sign in with their Epitech Microsoft account; admins sign in with a password, or with Microsoft when their account uses their `@epitech.eu` email.
 
 ### Hosts (teachers and admins)
 
