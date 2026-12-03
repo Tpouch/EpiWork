@@ -1,0 +1,6 @@
+-- CreateTable
+CREATE TABLE "OAuthClient" (
+    "clientId" TEXT NOT NULL PRIMARY KEY,
+    "info" TEXT NOT NULL,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

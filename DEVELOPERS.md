@@ -14,6 +14,7 @@ EpiWork is a proof of concept: the code favors clarity and fast iteration over s
 - [Architecture](#architecture)
 - [Data model](#data-model)
 - [API overview](#api-overview)
+- [MCP pour les admins](#mcp-pour-les-admins)
 - [Frontend](#frontend)
 - [Database tasks](#database-tasks)
 - [Cutover to Microsoft sign-in](#cutover-to-microsoft-sign-in)
@@ -52,6 +53,7 @@ cp backend/.env.example .env
 | `DATABASE_URL` | yes | SQLite file, e.g. `file:./prisma/dev.db` (resolved from `backend/`). |
 | `ADMIN_PASSWORD` | yes | Initial password of the default admin `admin@devgoblin.fr`. Only used while that account has no password: once changed from "My account", the app wins over `.env`. |
 | `PORT` | no | API port, `4000` by default. |
+| `PUBLIC_URL` | no | Public address of the app, e.g. `http://localhost:5173` in development. Enables the admin MCP endpoint (see [MCP pour les admins](#mcp-pour-les-admins)); without it the endpoint is off. Set it in the root `.env` for Docker too. |
 | `MICROSOFT_TENANT_ID` | for Microsoft sign-in | Directory (tenant) id of the Epitech Entra ID tenant. |
 | `MICROSOFT_CLIENT_ID` | for Microsoft sign-in | Application (client) id of the EpiWork app registration. |
 | `MICROSOFT_CLIENT_SECRET` | for Microsoft sign-in | Client secret value of that app registration. Keep it private. |
@@ -282,6 +284,18 @@ Every route is under `/api`. "Admin" means `requireAdmin`; "Staff" means `requir
 | History | `GET /runs`, `/runs/:id` | Staff |
 
 The route files in `backend/src/routes/` are the reference for exact payloads.
+
+## MCP pour les admins
+
+When `PUBLIC_URL` is set, the backend exposes an MCP endpoint at `<PUBLIC_URL>/api/mcp` so admins can edit workshops from Claude. It is protected by OAuth: Claude registers itself, sends the admin to a login page served by EpiWork, and receives a token tied to an admin session. Students are refused. The OAuth routes (`/authorize`, `/token`, `/register`, `/.well-known/...`) sit at the root, which is why the Vite dev server proxies them to the backend.
+
+`PUBLIC_URL` must be an origin only (no path), and HTTPS unless the host is `localhost` or `127.0.0.1`; otherwise the backend refuses to start.
+
+- **claude.ai**: Settings, Connectors, Add custom connector, then enter `<PUBLIC_URL>/api/mcp`. `PUBLIC_URL` must be an HTTPS address claude.ai can reach.
+- **Claude Code**: `claude mcp add --transport http epiwork <PUBLIC_URL>/api/mcp`.
+- Active workshops are read-only for the MCP: edits to a workshop that is live are refused.
+
+The code is in `backend/src/mcp/`.
 
 ## Frontend
 

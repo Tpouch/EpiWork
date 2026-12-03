@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
+const apiTarget = process.env.VITE_API_PROXY_TARGET || 'http://localhost:4000'
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
 // https://vite.dev/config/
@@ -17,8 +18,15 @@ export default defineConfig({
   server: {
     host: true,
     allowedHosts: ['epiwork.devgoblin.fr'],
-    proxy: {
-      '/api': process.env.VITE_API_PROXY_TARGET || 'http://localhost:4000',
-    },
+    proxy: Object.fromEntries(
+      [
+        '/api',
+        '/.well-known/oauth-authorization-server',
+        '/.well-known/oauth-protected-resource',
+        '/authorize',
+        '/token',
+        '/register',
+      ].map((path) => [path, apiTarget]),
+    ),
   },
 })

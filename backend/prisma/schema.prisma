@@ -170,3 +170,9 @@ model FlagSubmission {
   ok        Boolean
   createdAt DateTime
 }
+
+model OAuthClient {
+  clientId  String   @id
+  info      String   // full OAuthClientInformationFull as JSON
+  createdAt DateTime @default(now())
+}
