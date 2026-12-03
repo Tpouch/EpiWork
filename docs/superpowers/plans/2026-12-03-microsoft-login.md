@@ -122,7 +122,7 @@
   - `authorizeUrl(config, { state, nonce, challenge }) -> string`: `https://login.microsoftonline.com/<tenantId>/oauth2/v2.0/authorize` with the parameters in Global Constraints plus `client_id`, `response_type=code`, `redirect_uri`, `state`, `nonce`.
   - `exchangeCode(config, { code, verifier }, fetchFn = fetch) -> claims`: POST form-urlencoded to `.../<tenantId>/oauth2/v2.0/token` (`client_id`, `client_secret`, `grant_type=authorization_code`, `code`, `redirect_uri`, `code_verifier`, `scope`); non-2xx throws; returns the decoded payload of `id_token` (middle segment, base64url JSON).
   - `checkClaims(claims, { clientId, tenantId, nonce, now }) -> boolean`: `aud === clientId`, `tid === tenantId`, `iss === 'https://login.microsoftonline.com/<tenantId>/v2.0'`, `nonce` matches, `exp * 1000 > now`.
-  - `emailFromClaims(claims) -> string`: normalized `email`, else normalized `preferred_username`, else `''`.
+  - `usernameFromClaims(claims) -> string`: normalized `preferred_username` only, else `''` (was `emailFromClaims`; changed after a security review, nOAuth).
   - `callbackFailure(query) -> null | 'MICROSOFT_CANCELLED' | 'MICROSOFT_FAILED'`: `access_denied` → cancelled, any other `error` or a missing `code`/`state` → failed.
 - Produces (rules.js): `microsoftSignInKind(existingUser, email) -> 'login' | 'create' | 'ADMIN_USE_PASSWORD' | 'NOT_EPITECH_ACCOUNT'` (unknown user + email not ending in `@epitech.eu` → `NOT_EPITECH_ACCOUNT`).
 - Produces (accounts.js): `loginWithMicrosoft(prisma, { email, name }) -> { token, user }`; refusals throw `AccountError(403, code, message)`; a created student is named `name.trim() || nameFromEpitechEmail(email) || email`.
@@ -135,7 +135,7 @@
   - `authorizeUrl` contains `prompt=select_account`, `code_challenge_method=S256` and the tenant in the path.
   - `exchangeCode` with a stubbed `fetchFn` returns the decoded claims and sends `code_verifier`; throws on a 400 response.
   - `checkClaims`: true for valid claims; false for wrong `aud`, wrong `tid`, wrong `nonce`, expired `exp`.
-  - `emailFromClaims` falls back to `preferred_username` and lowercases.
+  - `usernameFromClaims` ignores `email` and lowercases `preferred_username`.
   - `callbackFailure`: `{ error: 'access_denied' }` → `MICROSOFT_CANCELLED`; `{ error: 'x' }` → `MICROSOFT_FAILED`; `{ code: 'c' }` without state → `MICROSOFT_FAILED`; `{ code, state }` → null.
   - rules.test.js: each `microsoftSignInKind` outcome (existing student, existing teacher → login; admin → `ADMIN_USE_PASSWORD`; unknown `@epitech.eu` → create; unknown `@gmail.com` → `NOT_EPITECH_ACCOUNT`).
   - accounts.test.js: `loginWithMicrosoft` logs in an existing teacher with that role; creates a student named from the claim; refuses an admin with 403 `ADMIN_USE_PASSWORD`.

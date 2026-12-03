@@ -82,7 +82,7 @@ accounts. Admins maintain the list of teachers.
    entry for `state` (unknown or expired: error), POST the code + verifier +
    client secret to the token endpoint, decode the id token payload, check
    `aud` = client id, `tid` = tenant id, `nonce`, `exp`.
-3. Email = `email` claim, else `preferred_username`, normalized (lowercase, trimmed).
+3. Identity = `preferred_username` (the UPN) only, normalized (lowercase, trimmed); no `email` fallback. The `email` claim is editable and, for guests, is the invited address (nOAuth), while a member UPN must be on a tenant-verified domain. (Changed after an automated security review; storing the immutable `oid` would be the durable fix but needs a schema migration.)
 4. Decide (pure function, unit tested):
    - existing `admin` → refused (`ADMIN_USE_PASSWORD`);
    - existing `student` or `teacher` → log in with that account;
@@ -161,7 +161,7 @@ security weight.)
 ## To verify before going live
 
 - Log in with a real Epitech student and a real staff account and check that
-  the `email` / `preferred_username` claims are `firstname.lastname@epitech.eu`
+  the `preferred_username` claim (UPN) is `firstname.lastname@epitech.eu`
   and that both share one tenant id. If not, matching on email must be revisited,
   otherwise existing students would get new empty accounts.
 
