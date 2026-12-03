@@ -1,5 +1,4 @@
 const prisma = require('../src/db');
-const { hashPassword } = require('../src/accounts/passwords');
 const { ensureDefaultAdmin } = require('../src/accounts/accounts');
 
 async function main() {
@@ -10,15 +9,14 @@ async function main() {
   await prisma.workshop.deleteMany();
   await prisma.user.deleteMany();
 
-  const passwordHash = await hashPassword('student123');
   const alice = await prisma.user.create({
-    data: { name: 'Alice Martin', email: 'alice.martin@epitech.eu', role: 'student', passwordHash },
+    data: { name: 'Alice Martin', email: 'alice.martin@epitech.eu', role: 'student' },
   });
   const bilal = await prisma.user.create({
-    data: { name: 'Bilal Haddad', email: 'bilal.haddad@epitech.eu', role: 'student', passwordHash },
+    data: { name: 'Bilal Haddad', email: 'bilal.haddad@epitech.eu', role: 'student' },
   });
   await prisma.user.create({
-    data: { name: 'Chloe Bernard', email: 'chloe.bernard@epitech.eu', role: 'student', passwordHash },
+    data: { name: 'Chloe Bernard', email: 'chloe.bernard@epitech.eu', role: 'student' },
   });
 
   const workshop = await prisma.workshop.create({

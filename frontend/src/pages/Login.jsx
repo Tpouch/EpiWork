@@ -1,13 +1,21 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { KeyRound } from 'lucide-react';
 import { currentUser } from '../api';
 import { ACCENTS } from '../lib/accent';
 import AnimatedBackground from '../components/AnimatedBackground';
 import Logo from '../components/Logo';
-import EmailStep from '../components/auth/EmailStep';
-import PasswordStep from '../components/auth/PasswordStep';
-import SignupStep from '../components/auth/SignupStep';
+import AdminPasswordForm from '../components/auth/AdminPasswordForm';
+import MicrosoftButton from '../components/auth/MicrosoftButton';
+
+const ERROR_MESSAGES = {
+  MICROSOFT_NOT_CONFIGURED: 'Microsoft sign-in is not set up yet. Ask an admin.',
+  MICROSOFT_CANCELLED: 'Sign-in was cancelled.',
+  MICROSOFT_STATE_INVALID: 'This sign-in attempt expired. Try again.',
+  MICROSOFT_FAILED: 'Microsoft sign-in failed. Try again.',
+  ADMIN_USE_PASSWORD: 'Admin accounts sign in with a password.',
+  NOT_EPITECH_ACCOUNT: 'Use your Epitech Microsoft account.',
+};
 
 function BrandPanel() {
   return (
@@ -29,23 +37,34 @@ function BrandPanel() {
 }
 
 export default function Login() {
-  const [email, setEmail] = useState('');
-  const [lookup, setLookup] = useState(null);
+  const [params] = useSearchParams();
+  const errorCode = params.get('error');
+  const [adminForm, setAdminForm] = useState(errorCode === 'ADMIN_USE_PASSWORD');
 
   if (currentUser()) return <Navigate to="/" replace />;
 
-  function changeEmail() {
-    setLookup(null);
-  }
+  const errorMessage = errorCode && (ERROR_MESSAGES[errorCode] ?? 'Sign-in failed. Try again.');
 
   return (
     <div className="flex min-h-dvh flex-col gap-3 p-3 md:flex-row">
       <BrandPanel />
       <main className="flex flex-1 items-center justify-center px-4 py-10">
         <div className="flex w-full max-w-[380px] flex-col gap-6">
-          {!lookup && <EmailStep email={email} onEmailChange={setEmail} onResult={setLookup} />}
-          {lookup?.next === 'login' && <PasswordStep email={email} onChangeEmail={changeEmail} />}
-          {lookup?.next === 'signup' && <SignupStep email={email} name={lookup.name} onChangeEmail={changeEmail} />}
+          {errorMessage && <p role="alert" className="text-sm text-danger">{errorMessage}</p>}
+          {adminForm ? (
+            <AdminPasswordForm onBack={() => setAdminForm(false)} />
+          ) : (
+            <>
+              <div className="flex flex-col gap-2">
+                <p className="eyebrow">Sign in</p>
+                <h2 className="text-[28px] leading-tight">Welcome to EpiWork</h2>
+              </div>
+              <MicrosoftButton />
+              <button type="button" onClick={() => setAdminForm(true)} className="cursor-pointer self-start text-sm font-medium text-ink underline underline-offset-4 hover:text-ink-2">
+                Admin? Sign in with a password
+              </button>
+            </>
+          )}
           <p className="flex items-center gap-2.5 rounded-field bg-sunken px-4 py-3 text-xs text-ink-2">
             <KeyRound className="size-4 shrink-0 text-ink-3" strokeWidth={1.5} aria-hidden="true" />
             Got a join code? You will enter it right after signing in.

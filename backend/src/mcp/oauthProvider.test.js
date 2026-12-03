@@ -4,8 +4,7 @@ const {
   InvalidTokenError,
 } = require('@modelcontextprotocol/sdk/server/auth/errors.js');
 const prisma = require('../db');
-const { hashPassword } = require('../accounts/passwords');
-const { login } = require('../accounts/accounts');
+const { startSession } = require('../accounts/accounts');
 const { createAuthCodeStore } = require('./authCodes');
 const { createOAuthProvider } = require('./oauthProvider');
 
@@ -92,10 +91,9 @@ describe('OAuth provider', () => {
     let userId;
 
     async function tokenFor(role, email) {
-      const passwordHash = await hashPassword('password1');
-      const user = await prisma.user.create({ data: { name: 'U', email, role, passwordHash } });
+      const user = await prisma.user.create({ data: { name: 'U', email, role } });
       userId = user.id;
-      return (await login(prisma, { email, password: 'password1' })).token;
+      return (await startSession(prisma, user)).token;
     }
 
     it('verifies an admin session token', async () => {
@@ -108,6 +106,11 @@ describe('OAuth provider', () => {
 
     it('rejects a student session token', async () => {
       const token = await tokenFor('student', 'lea.martin@epitech.eu');
+      await expect(provider.verifyAccessToken(token)).rejects.toThrow(InvalidTokenError);
+    });
+
+    it('rejects a teacher session token', async () => {
+      const token = await tokenFor('teacher', 'paul.durand@epitech.eu');
       await expect(provider.verifyAccessToken(token)).rejects.toThrow(InvalidTokenError);
     });
 

@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const express = require('express');
 const prisma = require('../db');
 const { hashPassword } = require('../accounts/passwords');
-const { login } = require('../accounts/accounts');
+const { login, startSession } = require('../accounts/accounts');
 const { createMcpRouter } = require('./mcpRouter');
 
 const REDIRECT = 'http://localhost:9999/cb';
@@ -138,8 +138,9 @@ describe('MCP endpoint', () => {
     expect(res.headers.get('www-authenticate')).toContain('resource_metadata=');
   });
 
-  it('answers 401 to a student session token', async () => {
-    const { token } = await login(prisma, { email: 'lea.martin@epitech.eu', password: 'password1' });
+  it.each(['student', 'teacher'])('answers 401 to a %s session token', async (role) => {
+    const user = await prisma.user.create({ data: { name: 'U', email: `${role}.user@epitech.eu`, role } });
+    const { token } = await startSession(prisma, user);
     const res = await rpc(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
     expect(res.status).toBe(401);
   });

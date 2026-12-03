@@ -68,9 +68,9 @@ describe('OAuth login route', () => {
     expect(res.headers.get('x-frame-options')).toBe('DENY');
   });
 
-  it('refuses a student and closes the session it opened', async () => {
+  it('refuses a student password login without opening a session', async () => {
     const res = await post({ email: 'lea.martin@epitech.eu' });
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
     expect(await prisma.session.count({ where: { userId: student.id } })).toBe(0);
   });
 

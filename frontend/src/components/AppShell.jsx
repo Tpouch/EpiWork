@@ -6,6 +6,7 @@ import AnimatedBackground from './AnimatedBackground';
 import Logo from './Logo';
 import Sidebar from './Sidebar';
 import ThemeToggle from './ThemeToggle';
+import { isStaff } from '@/lib/roles';
 
 // Screens that need the whole width: the student's step view and the admin editors.
 const FOCUS_ROUTES = {
@@ -13,12 +14,12 @@ const FOCUS_ROUTES = {
   student: ['/workshops/:id'],
 };
 
-function useLiveSession(isAdmin, pathname) {
+function useLiveSession(staff, pathname) {
   const [live, setLive] = useState(null);
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!staff) return;
     api.session().then((overview) => setLive(overview.active)).catch(() => setLive(null));
-  }, [isAdmin, pathname]);
+  }, [staff, pathname]);
   return live;
 }
 
@@ -36,9 +37,9 @@ function FocusBar() {
 
 export default function AppShell({ user, children }) {
   const { pathname } = useLocation();
-  const isAdmin = user?.role === 'admin';
-  const live = useLiveSession(isAdmin, pathname);
-  const focus = FOCUS_ROUTES[isAdmin ? 'admin' : 'student'].some((pattern) => matchPath(pattern, pathname));
+  const staff = isStaff(user);
+  const live = useLiveSession(staff, pathname);
+  const focus = FOCUS_ROUTES[staff ? 'admin' : 'student'].some((pattern) => matchPath(pattern, pathname));
   const accentHex = ACCENTS.find((accent) => accent.name === user?.accentColor)?.hex ?? ACCENTS[0].hex;
 
   if (focus) {

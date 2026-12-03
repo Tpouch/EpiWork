@@ -51,6 +51,7 @@ function createOAuthLoginRouter({ prisma, codes }) {
       throw err;
     }
 
+    // login() only accepts admins today; this keeps a future change there from handing Claude a non-admin session.
     if (session.user.role !== 'admin') {
       const { sessionId } = await findSessionByToken(prisma, session.token);
       await logout(prisma, sessionId);
