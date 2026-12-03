@@ -31,9 +31,9 @@ The subjects are usually great. The activity often is not: the host knows the to
 
 ## What each person can do
 
-In the app, hosts have an **admin** account and participants a **student** account.
+In the app, hosts have a **teacher** account, participants a **student** account, and **admins** manage the accounts. Students and teachers sign in with their Epitech Microsoft account; admins sign in with a password.
 
-### Hosts
+### Hosts (teachers and admins)
 
 - Create and edit workshops: icon, title, description and steps.
 - Preview a workshop exactly as a participant will see it.
@@ -41,11 +41,11 @@ In the app, hosts have an **admin** account and participants a **student** accou
 - Follow a live session: progress of each participant, help requests, checkpoint answers, timeline of what happened.
 - Approve checkpoint answers and mark help requests as resolved.
 - Browse the history of past sessions with their results and feedback.
-- Manage accounts: create other host accounts, reset a password, delete an account.
+- Admins also manage accounts: add teachers, switch an account between teacher and student, create other admins, reset an admin's password, delete an account.
 
 ### Participants
 
-- Sign up with their Epitech email (`firstname.lastname@epitech.eu`).
+- Sign in with their Epitech Microsoft account. An `@epitech.eu` account is created as a student on its first sign-in.
 - Join a live workshop with the code given by the host.
 - Work through the steps, answer questions, ask for help.
 - Rate a workshop when they finish it.
@@ -54,7 +54,7 @@ In the app, hosts have an **admin** account and participants a **student** accou
 
 ### Everyone
 
-- Edit their profile and change their password.
+- Edit their profile. Admins can also change their password.
 - Pick an accent color and switch between light and dark themes.
 
 ## Vocabulary
@@ -62,7 +62,7 @@ In the app, hosts have an **admin** account and participants a **student** accou
 | Term | Meaning |
 |---|---|
 | **Hub** | The Epitech space for free projects, talks and student-run workshops. |
-| **Host** | The student who prepares and runs a workshop (an admin account in the app). |
+| **Host** | The student who prepares and runs a workshop (a teacher account in the app). |
 | **Participant** | A student who joins a workshop (a student account in the app). |
 | **Workshop** | A hands-on lesson made of ordered steps. It can be run many times. |
 | **Step** | One instruction to follow. Finishing it unlocks the next one. |
@@ -77,8 +77,8 @@ Because EpiWork is a proof of concept, a few things are deliberately simple:
 
 - Only **one workshop can be live at a time** across the whole app.
 - Live screens refresh every few seconds rather than instantly.
-- There is no "forgot my password" email. A host resets passwords from the Accounts page.
-- Participants must use an Epitech email address to sign up.
+- Only admins have a password, and there is no "forgot my password" email: another admin resets it from the Accounts page. Students and teachers use Microsoft.
+- Participants must sign in with an Epitech Microsoft account.
 
 ## Running it
 

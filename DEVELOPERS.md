@@ -16,6 +16,7 @@ EpiWork is a proof of concept: the code favors clarity and fast iteration over s
 - [API overview](#api-overview)
 - [Frontend](#frontend)
 - [Database tasks](#database-tasks)
+- [Cutover to Microsoft sign-in](#cutover-to-microsoft-sign-in)
 - [CI and code quality](#ci-and-code-quality)
 - [Git workflow](#git-workflow)
 
@@ -213,7 +214,7 @@ React page → api.js → /api (Vite proxy) → Express route → feature module
 - Logging in creates a row in `Session` holding the **hash** of a random token. The client stores the token and sends it as `Authorization: Bearer <token>`.
 - `attachUser` resolves the token to a user on every request. `requireUser` answers 401 without a user, `requireStaff` answers 403 for anyone but a teacher or an admin, and `requireAdmin` answers 403 for a non-admin.
 - Changing your own password logs out your other sessions. An admin password reset logs out every session of that user.
-- Guardrails: the default admin's name and email are locked, you cannot delete yourself, and the last admin cannot be deleted.
+- Guardrails: the default admin's name and email are locked, you cannot delete yourself, and the last admin cannot be deleted. A role change is refused for the base admin, for the last admin and for yourself, and it signs that account out so the new rights apply.
 
 ### Step progress
 
@@ -263,29 +264,28 @@ Defined in `backend/prisma/schema.prisma`.
 
 ## API overview
 
-Every route is under `/api`. "Admin" means `requireAdmin`; "User" means any logged-in account.
+Every route is under `/api`. "Admin" means `requireAdmin`; "Staff" means `requireStaff` (a teacher or an admin); "User" means any logged-in account.
 
 | Area | Endpoints | Access |
 |---|---|---|
 | Auth | `POST /auth/login` (admins only), `GET /auth/microsoft`, `/auth/microsoft/callback` (redirects), `POST /auth/microsoft/session` (trades the handover cookie for `{ token, user }`) | Public |
 | Auth | `POST /auth/logout` | User |
 | My account | `GET/PATCH /me`, `PATCH /me/appearance`, `POST /me/password` | User |
-| Accounts | `GET/POST /accounts`, `POST /accounts/:id/password`, `DELETE /accounts/:id` | Admin |
-| Workshops | `GET /workshops` | User |
-| Workshops | `POST /workshops`, `PATCH/DELETE /workshops/:id` | Admin |
-| Steps | `POST /workshops/:workshopId/steps`, `PATCH/DELETE /steps/:id` | Admin |
-| Live session | `GET /session`, `/session/progress`, `/session/events`, `POST /workshops/:id/launch`, `/workshops/:id/end` | Admin |
+| Accounts | `GET/POST /accounts`, `POST /accounts/teachers`, `PATCH /accounts/:id/role`, `POST /accounts/:id/password`, `DELETE /accounts/:id` | Admin |
+| Workshops | `GET /workshops`, `GET /workshops/:id`, `POST /workshops`, `PATCH/DELETE /workshops/:id` | Staff |
+| Steps | `POST /workshops/:workshopId/steps`, `PATCH/DELETE /steps/:id` | Staff |
+| Live session | `GET /session`, `/session/progress`, `/session/events`, `POST /workshops/:id/launch`, `/workshops/:id/end` | Staff |
 | Joining | `GET /join/:code`, `POST /join` | User (students only, checked in `sessions/`) |
 | Student progress | `GET /me/workshops`, `/me/workshops/:id`, `/me/workshops/:id/recap`, `POST /steps/:id/submit`, `/steps/:id/help` | User |
 | Feedback | `GET/POST /me/workshops/:id/feedback` | User |
-| Review | `POST /steps/:id/unlock`, `/steps/:id/resolve-help`, `GET /workshops/:id/progress`, `/admin/feed` | Admin |
-| History | `GET /runs`, `/runs/:id` | Admin |
+| Review | `POST /steps/:id/unlock`, `/steps/:id/resolve-help`, `GET /workshops/:id/progress`, `/admin/feed` | Staff |
+| History | `GET /runs`, `/runs/:id` | Staff |
 
 The route files in `backend/src/routes/` are the reference for exact payloads.
 
 ## Frontend
 
-- **Routing** is declared once in `App.jsx`. Logged-out users only reach `/login`. Admins and students get different route sets, plus the shared `/account` page and a 404 page.
+- **Routing** is declared once in `App.jsx`. Logged-out users only reach `/login` and `/login/callback`. Admins and students get different route sets, plus the shared `/account` page and a 404 page.
 - **Data** goes through `api.js` only. It adds the bearer token, parses JSON, and throws on non-2xx responses. A 401 while logged in clears the session and sends the user back to `/login`.
 - **State** is local to pages (`useState`), with no global store. Every page that fetches handles loading, error and empty states.
 - **Theme**: the tokens in `src/index.css` (`brutal-*` colors, hard shadows, square corners, Anton for headings, IBM Plex Sans for text) are redefined under `.dark`. `lib/theme.js` toggles the `dark` class on `<html>` and remembers the choice. Use the tokens and the `components/ui/` primitives rather than raw colors or new UI libraries.
@@ -303,6 +303,24 @@ All from `backend/`:
 | Reset to demo data | `pnpm seed` (wipes everything first) |
 
 Schema changes go through a migration, committed with the code that needs it.
+
+## Cutover to Microsoft sign-in
+
+Before this version, students signed in with a password, and open signup let anyone claim an account. Those sessions have no expiry and would survive the switch. Run this **once**, when you deploy this version, to delete every non-admin session (admin sessions are kept, and students sign in again with Microsoft):
+
+```bash
+cd backend
+pnpm exec prisma db execute --stdin <<< "DELETE FROM Session WHERE userId IN (SELECT id FROM User WHERE role <> 'admin');"
+```
+
+With Docker, from the repository root:
+
+```bash
+echo "DELETE FROM Session WHERE userId IN (SELECT id FROM User WHERE role <> 'admin');" \
+  | docker compose exec -T backend pnpm exec prisma db execute --stdin
+```
+
+It prints `Script executed successfully.` The command reads `DATABASE_URL` through `prisma.config.js`. Do not repeat it later: it signs every student and teacher out.
 
 ## CI and code quality
 
