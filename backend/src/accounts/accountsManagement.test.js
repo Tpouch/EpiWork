@@ -2,6 +2,7 @@ const prisma = require('../db');
 const { hashPassword } = require('./passwords');
 const {
   login,
+  startSession,
   findSessionByToken,
   updateProfile,
   changePassword,
@@ -95,7 +96,7 @@ describe('accounts: profile and management', () => {
   });
 
   test('changePassword refuses a wrong current password', async () => {
-    await expect(changePassword(prisma, { userId: student.id, sessionId: 0 }, { currentPassword: 'nope', newPassword: 'newpassword' }))
+    await expect(changePassword(prisma, { userId: otherAdmin.id, sessionId: 0 }, { currentPassword: 'nope', newPassword: 'newpassword' }))
       .rejects.toMatchObject({ status: 400, code: 'WRONG_PASSWORD' });
   });
 
@@ -115,7 +116,7 @@ describe('accounts: profile and management', () => {
   });
 
   test('changePassword with an empty body is refused with 400', async () => {
-    await expect(changePassword(prisma, { userId: student.id, sessionId: 0 }, {}))
+    await expect(changePassword(prisma, { userId: otherAdmin.id, sessionId: 0 }, {}))
       .rejects.toMatchObject({ status: 400, code: 'WRONG_PASSWORD' });
   });
 
@@ -124,14 +125,19 @@ describe('accounts: profile and management', () => {
     await expect(login(prisma, { email: admin.email, password: 'newpassword' })).resolves.toHaveProperty('token');
   });
 
+  test('changePassword refuses a student', async () => {
+    await expect(changePassword(prisma, { userId: student.id, sessionId: 0 }, { currentPassword: 'password1', newPassword: 'newpassword' }))
+      .rejects.toMatchObject({ status: 409, code: 'PASSWORD_ADMIN_ONLY' });
+  });
+
   test('changePassword keeps the current session and ends the others', async () => {
-    const current = await login(prisma, { email: student.email, password: 'password1' });
-    const other = await login(prisma, { email: student.email, password: 'password1' });
+    const current = await login(prisma, { email: otherAdmin.email, password: 'password1' });
+    const other = await login(prisma, { email: otherAdmin.email, password: 'password1' });
     const { sessionId } = await findSessionByToken(prisma, current.token);
-    await changePassword(prisma, { userId: student.id, sessionId }, { currentPassword: 'password1', newPassword: 'newpassword' });
+    await changePassword(prisma, { userId: otherAdmin.id, sessionId }, { currentPassword: 'password1', newPassword: 'newpassword' });
     expect(await findSessionByToken(prisma, current.token)).not.toBeNull();
     expect(await findSessionByToken(prisma, other.token)).toBeNull();
-    await expect(login(prisma, { email: student.email, password: 'newpassword' })).resolves.toHaveProperty('token');
+    await expect(login(prisma, { email: otherAdmin.email, password: 'newpassword' })).resolves.toHaveProperty('token');
   });
 
   test('listAccounts lists admins first without password hashes', async () => {
@@ -157,10 +163,14 @@ describe('accounts: profile and management', () => {
   });
 
   test('resetPassword logs out every session of the target', async () => {
-    const { token } = await login(prisma, { email: student.email, password: 'password1' });
-    await resetPassword(prisma, student.id, 'resetpass1');
+    const { token } = await login(prisma, { email: otherAdmin.email, password: 'password1' });
+    await resetPassword(prisma, otherAdmin.id, 'resetpass1');
     expect(await findSessionByToken(prisma, token)).toBeNull();
-    await expect(login(prisma, { email: student.email, password: 'resetpass1' })).resolves.toHaveProperty('token');
+    await expect(login(prisma, { email: otherAdmin.email, password: 'resetpass1' })).resolves.toHaveProperty('token');
+  });
+
+  test('resetPassword refuses a student', async () => {
+    await expect(resetPassword(prisma, student.id, 'resetpass1')).rejects.toMatchObject({ status: 409, code: 'PASSWORD_ADMIN_ONLY' });
   });
 
   test('resetPassword lets another admin reset the protected default admin', async () => {
@@ -181,7 +191,7 @@ describe('accounts: profile and management', () => {
     const step = await prisma.step.create({ data: { workshopId: workshop.id, order: 1, title: 'S1', content: 'c' } });
     await prisma.participation.create({ data: { studentId: student.id, workshopId: workshop.id } });
     await prisma.stepProgress.create({ data: { studentId: student.id, stepId: step.id } });
-    const { token } = await login(prisma, { email: student.email, password: 'password1' });
+    const { token } = await startSession(prisma, student);
 
     await deleteAccount(prisma, admin.id, student.id);
 

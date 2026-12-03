@@ -7,7 +7,6 @@ const {
   ACCENT_COLORS,
   validateAccentColor,
   canDeleteAccount,
-  signupKind,
   isStaff,
 } = require('./rules');
 
@@ -77,30 +76,6 @@ describe('canDeleteAccount', () => {
 
   test('allows deleting a student', () => {
     expect(canDeleteAccount({ actorId: 1, target: { id: 5, role: 'student' }, adminCount: 1 })).toBeNull();
-  });
-});
-
-describe('signupKind', () => {
-  test('a known user with a password logs in', () => {
-    expect(signupKind('lea.martin@epitech.eu', { role: 'student', passwordHash: 'scrypt$x$y' })).toBe('login');
-    expect(signupKind('sam@devgoblin.fr', { role: 'admin', passwordHash: 'scrypt$x$y' })).toBe('login');
-  });
-
-  test('a legacy student without a password signs up', () => {
-    expect(signupKind('lea.martin@epitech.eu', { role: 'student', passwordHash: null })).toBe('signup');
-  });
-
-  test('an unknown Epitech email signs up', () => {
-    expect(signupKind('lea.martin@epitech.eu', null)).toBe('signup');
-  });
-
-  test('an unknown non-Epitech email is forbidden', () => {
-    expect(signupKind('lea@gmail.com', null)).toBe('forbidden');
-    expect(signupKind('', null)).toBe('forbidden');
-  });
-
-  test('an admin without a password is forbidden', () => {
-    expect(signupKind('admin@devgoblin.fr', { role: 'admin', passwordHash: null })).toBe('forbidden');
   });
 });
 

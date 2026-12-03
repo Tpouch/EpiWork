@@ -8,9 +8,8 @@ const {
   isProtectedAccount,
   validateAccentColor,
   canDeleteAccount,
-  signupKind,
 } = require('./rules');
-const { normalizeEmail, nameFromEpitechEmail } = require('../sessions/joinIdentity');
+const { normalizeEmail } = require('../sessions/joinIdentity');
 
 const PUBLIC_FIELDS = { id: true, name: true, email: true, role: true, accentColor: true };
 const DEFAULT_ACCENT_COLOR = 'lime';
@@ -51,12 +50,12 @@ async function assertEmailFree(prisma, email, exceptUserId = null) {
   }
 }
 
-function studentEmailRequired() {
-  return new AccountError(
-    400,
-    'STUDENT_EMAIL_REQUIRED',
-    'Students sign up with firstname.lastname@epitech.eu. Admin accounts are created by an admin.',
-  );
+function useMicrosoft() {
+  return new AccountError(401, 'USE_MICROSOFT', 'Students and teachers sign in with Microsoft.');
+}
+
+function passwordAdminOnly() {
+  return new AccountError(409, 'PASSWORD_ADMIN_ONLY', 'Only admin accounts have a password.');
 }
 
 async function startSession(prisma, user) {
@@ -65,36 +64,13 @@ async function startSession(prisma, user) {
   return { token, user: toPublic(user) };
 }
 
-async function lookupEmail(prisma, email) {
-  const normalized = normalizeEmail(email);
-  const user = await findByEmail(prisma, normalized);
-  const next = signupKind(normalized, user);
-  if (next === 'forbidden') throw studentEmailRequired();
-  return { next, name: user?.name ?? nameFromEpitechEmail(normalized) };
-}
-
 async function login(prisma, { email, password }) {
   const user = await findByEmail(prisma, normalizeEmail(email));
+  if (user && user.role !== 'admin') throw useMicrosoft();
   const valid = user ? await verifyPassword(password, user.passwordHash) : false;
   if (!valid) {
     throw new AccountError(401, 'INVALID_CREDENTIALS', 'Wrong email or password. Ask a teacher if you forgot it.');
   }
-  return startSession(prisma, user);
-}
-
-async function signup(prisma, { email, password }) {
-  const normalized = normalizeEmail(email);
-  const existing = await findByEmail(prisma, normalized);
-  const kind = signupKind(normalized, existing);
-  if (kind === 'login') throw new AccountError(409, 'EMAIL_TAKEN', 'This email already has an account. Log in instead.');
-  if (kind === 'forbidden') throw studentEmailRequired();
-  assertValid('INVALID_PASSWORD', validatePassword(password));
-  const passwordHash = await hashPassword(password);
-  const user = existing
-    ? await prisma.user.update({ where: { id: existing.id }, data: { passwordHash } })
-    : await prisma.user.create({
-        data: { name: nameFromEpitechEmail(normalized), email: normalized, role: 'student', passwordHash },
-      });
   return startSession(prisma, user);
 }
 
@@ -153,6 +129,7 @@ async function updateAppearance(prisma, userId, accentColor) {
 
 async function changePassword(prisma, { userId, sessionId }, { currentPassword, newPassword }) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (user && user.role !== 'admin') throw passwordAdminOnly();
   // 400, not 401: the frontend treats any 401 as "your session is gone".
   if (!(await verifyPassword(currentPassword, user?.passwordHash))) {
     throw new AccountError(400, 'WRONG_PASSWORD', 'Current password is wrong.');
@@ -191,7 +168,8 @@ async function findAccountOrThrow(prisma, userId) {
 }
 
 async function resetPassword(prisma, userId, password) {
-  await findAccountOrThrow(prisma, userId);
+  const user = await findAccountOrThrow(prisma, userId);
+  if (user.role !== 'admin') throw passwordAdminOnly();
   assertValid('INVALID_PASSWORD', validatePassword(password));
   const passwordHash = await hashPassword(password);
   await prisma.$transaction([
@@ -226,9 +204,8 @@ module.exports = {
   findByEmail,
   assertValid,
   assertEmailFree,
-  lookupEmail,
+  startSession,
   login,
-  signup,
   logout,
   findSessionByToken,
   ensureDefaultAdmin,

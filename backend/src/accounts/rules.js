@@ -1,5 +1,3 @@
-const { nameFromEpitechEmail } = require('../sessions/joinIdentity');
-
 const DEFAULT_ADMIN_EMAIL = 'admin@devgoblin.fr';
 const STAFF_ROLES = ['admin', 'teacher'];
 const MIN_PASSWORD_LENGTH = 8;
@@ -46,12 +44,6 @@ function canDeleteAccount({ actorId, target, adminCount }) {
   return null;
 }
 
-function signupKind(email, existingUser) {
-  if (existingUser?.passwordHash) return 'login';
-  if (existingUser && existingUser.role !== 'student') return 'forbidden';
-  return nameFromEpitechEmail(email) ? 'signup' : 'forbidden';
-}
-
 module.exports = {
   DEFAULT_ADMIN_EMAIL,
   validatePassword,
@@ -61,7 +53,6 @@ module.exports = {
   ACCENT_COLORS,
   validateAccentColor,
   canDeleteAccount,
-  signupKind,
   STAFF_ROLES,
   isStaff,
 };
