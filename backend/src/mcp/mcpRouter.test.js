@@ -143,4 +143,11 @@ describe('MCP endpoint', () => {
     const res = await rpc(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
     expect(res.status).toBe(401);
   });
+
+  it('answers 405 to GET /api/mcp', async () => {
+    const { token } = await login(prisma, { email: 'admin@devgoblin.fr', password: 'password1' });
+    const res = await fetch(`${base}/api/mcp`, { headers: { authorization: `Bearer ${token}` } });
+    expect(res.status).toBe(405);
+    expect((await res.json()).error.code).toBe(-32000);
+  });
 });

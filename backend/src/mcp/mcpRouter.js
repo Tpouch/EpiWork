@@ -20,11 +20,16 @@ function createMcpRouter({ prisma, publicUrl }) {
     registerTools(server, prisma);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on('close', () => {
-      transport.close();
-      server.close();
+      // Best-effort cleanup of a finished request: a close error has nowhere useful to go.
+      transport.close().catch(() => {});
+      server.close().catch(() => {});
     });
     await server.connect(transport);
     await transport.handleRequest(req, res, req.body);
+  }
+
+  function methodNotAllowed(req, res) {
+    res.status(405).json({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed.' }, id: null });
   }
 
   const router = express.Router();
@@ -35,14 +40,13 @@ function createMcpRouter({ prisma, publicUrl }) {
     resourceName: 'EpiWork',
   }));
   router.use(createOAuthLoginRouter({ prisma, codes }));
-  router.all(
-    '/api/mcp',
-    requireBearerAuth({
-      verifier: provider,
-      resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(resourceUrl),
-    }),
-    handleMcp,
-  );
+  const requireAdminToken = requireBearerAuth({
+    verifier: provider,
+    resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(resourceUrl),
+  });
+  router.post('/api/mcp', requireAdminToken, handleMcp);
+  router.get('/api/mcp', requireAdminToken, methodNotAllowed);
+  router.delete('/api/mcp', requireAdminToken, methodNotAllowed);
   return router;
 }
 

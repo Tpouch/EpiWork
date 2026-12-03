@@ -117,17 +117,7 @@ pnpm test --coverage   # same, writes backend/coverage/lcov.info
 
 The test script migrates and uses its own database, `prisma/test.db`, so your dev data is never touched. Tests live next to the code they cover (`foo.js` → `foo.test.js`) and focus on pure logic and middleware: progress rules, account rules, password hashing, tokens, run summaries, auth middleware.
 
-### MCP pour les admins
-
-When `PUBLIC_URL` is set, the backend exposes an MCP endpoint at `<PUBLIC_URL>/api/mcp` so admins can edit workshops from Claude. It is protected by OAuth: Claude registers itself, sends the admin to a login page served by EpiWork, and receives a token tied to an admin session. Students are refused. The OAuth routes (`/authorize`, `/token`, `/register`, `/.well-known/...`) sit at the root, which is why the Vite dev server proxies them to the backend.
-
-- **claude.ai**: Settings, Connectors, Add custom connector, then enter `<PUBLIC_URL>/api/mcp`. `PUBLIC_URL` must be an HTTPS address claude.ai can reach.
-- **Claude Code**: `claude mcp add --transport http epiwork <PUBLIC_URL>/api/mcp`.
-- Active workshops are read-only for the MCP: edits to a workshop that is live are refused.
-
-The code is in `backend/src/mcp/`.
-
-## Frontend
+### Frontend
 
 There are no automated frontend tests. Before opening a PR:
 
@@ -261,6 +251,16 @@ Every route is under `/api`. "Admin" means `requireAdmin`; "User" means any logg
 | History | `GET /runs`, `/runs/:id` | Admin |
 
 The route files in `backend/src/routes/` are the reference for exact payloads.
+
+## MCP pour les admins
+
+When `PUBLIC_URL` is set, the backend exposes an MCP endpoint at `<PUBLIC_URL>/api/mcp` so admins can edit workshops from Claude. It is protected by OAuth: Claude registers itself, sends the admin to a login page served by EpiWork, and receives a token tied to an admin session. Students are refused. The OAuth routes (`/authorize`, `/token`, `/register`, `/.well-known/...`) sit at the root, which is why the Vite dev server proxies them to the backend.
+
+- **claude.ai**: Settings, Connectors, Add custom connector, then enter `<PUBLIC_URL>/api/mcp`. `PUBLIC_URL` must be an HTTPS address claude.ai can reach.
+- **Claude Code**: `claude mcp add --transport http epiwork <PUBLIC_URL>/api/mcp`.
+- Active workshops are read-only for the MCP: edits to a workshop that is live are refused.
+
+The code is in `backend/src/mcp/`.
 
 ## Frontend
 
