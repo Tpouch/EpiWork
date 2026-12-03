@@ -101,9 +101,11 @@ network part (token exchange) receives `fetch` as a parameter so it can be stubb
 
 ### Password login
 
-- `POST /api/auth/login` only accepts admins. A student or teacher gets a 401
-  with "Use Sign in with Microsoft" (same response whether the password is right
-  or not, so it leaks nothing).
+- `POST /api/auth/login` only accepts admins. A student or teacher gets the same
+  401 `INVALID_CREDENTIALS` as an unknown email or a wrong password, so the form
+  does not reveal which emails have an account. The admin form shows a static
+  hint: "Students and teachers sign in with Microsoft." (Changed after an
+  automated security review flagged user enumeration.)
 - `/auth/lookup` and `/auth/signup` are removed, with `signupKind` and their tests.
 - Existing `passwordHash` values of students stay in the database, unused.
 - Change password (My account) and reset password (Accounts) only apply to admins:

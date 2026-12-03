@@ -27,7 +27,7 @@
 1. The callback URL is loaded twice (refresh, back button): the second load must redirect to `/login?error=MICROSOFT_STATE_INVALID`, not crash. Test in Task 4 (`take` returns null the second time).
 2. The user cancels on Microsoft's page (`?error=access_denied` and no `code`): redirect to `/login?error=MICROSOFT_CANCELLED` with a readable message. Test in Task 4 (`callbackFailure`).
 3. A teacher calls `/api/accounts*` directly: 403, even though every other staff route lets them in. Test in Task 1 (`requireAdmin` rejects a teacher).
-4. A student whose old password still sits in the database tries the password form: refused with `USE_MICROSOFT`, whether the password is right or not. Test in Task 2.
+4. A student whose old password still sits in the database tries the password form: refused with `INVALID_CREDENTIALS`, exactly like an unknown email, whether the password is right or not. Test in Task 2.
 5. An admin's role changes while they are logged in elsewhere: their old sessions die, so the old rights stop at once. Test in Task 3.
 
 ---
@@ -160,7 +160,7 @@
 - Produces (api.js): `MICROSOFT_LOGIN_URL = '/api/auth/microsoft'`; `api.loginWithToken(token) -> user` (saves `{ token, user: null }`, GETs `/me`, saves `{ token, user }`). Removes `api.lookupEmail`, `api.signup`.
 
 - [ ] **Step 1: Implement api.js changes.**
-- [ ] **Step 2: Implement the Login page.** Main column: eyebrow "Sign in", title, `MicrosoftButton` (an `<a href={MICROSOFT_LOGIN_URL}>` styled as a large pill button with `ButtonNub`, label "Sign in with Microsoft", hint "Use your Epitech account"), the error message for `?error=` above it, and a text link "Admin? Sign in with a password" that swaps in `AdminPasswordForm` (with a "Back" link). Messages keyed by code in `Login.jsx`; unknown code → "Sign-in failed. Try again." Keep the brand panel and the join code hint.
+- [ ] **Step 2: Implement the Login page.** Main column: eyebrow "Sign in", title, `MicrosoftButton` (an `<a href={MICROSOFT_LOGIN_URL}>` styled as a large pill button with `ButtonNub`, label "Sign in with Microsoft", hint "Use your Epitech account"), the error message for `?error=` above it, and a text link "Admin? Sign in with a password" that swaps in `AdminPasswordForm` (with a "Back" link and the static hint "Students and teachers sign in with Microsoft."). Messages keyed by code in `Login.jsx`; unknown code → "Sign-in failed. Try again." Keep the brand panel and the join code hint.
 - [ ] **Step 3: Implement `LoginCallback`.** Read the token from `location.hash` in a `useState` initializer (React StrictMode runs effects twice), clear the hash with `history.replaceState`, call `api.loginWithToken`, then `globalThis.location.assign('/')`. While waiting show "Signing you in..."; on failure or missing token show the error and a link back to `/login`.
 - [ ] **Step 4: Run** `pnpm build` (in `frontend/`) → succeeds; `grep -rn "lookupEmail\|signup" frontend/src` → nothing.
 - [ ] **Step 5: Commit** `feat(frontend): sign in with Microsoft`
@@ -190,7 +190,7 @@
 - Microsoft login as an unknown Epitech account → student created, lands on the student home.
 - Admin adds that email as teacher → the student is logged out; next Microsoft login lands on the staff home, no Accounts nav, `/accounts` shows 404, `GET /api/accounts` answers 403.
 - Cancel on the Microsoft page → login page shows the cancelled message. Reload `/api/auth/microsoft/callback?...` → "state invalid" message.
-- Admin password login works; a student email in the password form shows "Students and teachers sign in with Microsoft."
+- Admin password login works; a student email in the password form shows the generic "Wrong email or password" error, and the form always shows the static hint "Students and teachers sign in with Microsoft."
 - Admin → teacher on a second admin works; on the base admin and on yourself the backend error shows.
 - Without the Microsoft env vars: the button leads back to the login page with the "not configured" message, admin login still works.
 - Check claims of a real student and a real staff account (spec section "To verify before going live").
