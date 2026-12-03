@@ -1,11 +1,14 @@
-const { nameFromEpitechEmail } = require('../sessions/joinIdentity');
-
 const DEFAULT_ADMIN_EMAIL = 'admin@devgoblin.fr';
+const STAFF_ROLES = ['admin', 'teacher'];
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_NAME_LENGTH = 80;
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 // Names only: the frontend owns the exact colors (all readable with dark text).
 const ACCENT_COLORS = ['lime', 'yellow', 'orange', 'pink', 'violet', 'cyan', 'green'];
+
+function isStaff(role) {
+  return STAFF_ROLES.includes(role);
+}
 
 function validatePassword(password) {
   if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
@@ -41,14 +44,29 @@ function canDeleteAccount({ actorId, target, adminCount }) {
   return null;
 }
 
-function signupKind(email, existingUser) {
-  if (existingUser?.passwordHash) return 'login';
-  if (existingUser && existingUser.role !== 'student') return 'forbidden';
-  return nameFromEpitechEmail(email) ? 'signup' : 'forbidden';
+const ASSIGNABLE_ROLES = ['student', 'teacher'];
+
+function canChangeRole({ actorId, target, role, adminCount }) {
+  if (!ASSIGNABLE_ROLES.includes(role)) return 'INVALID_ROLE';
+  if (target.id === actorId) return 'CANNOT_CHANGE_OWN_ROLE';
+  if (isProtectedAccount(target)) return 'ACCOUNT_PROTECTED';
+  if (target.role === 'admin' && adminCount <= 1) return 'LAST_ADMIN';
+  return null;
+}
+
+const EPITECH_DOMAIN = '@epitech.eu';
+
+// Existing students and teachers sign in whatever their email; only new
+// accounts need an Epitech email, since guests of the tenant share its tid.
+function microsoftSignInKind(existingUser, email) {
+  if (existingUser?.role === 'admin') return 'ADMIN_USE_PASSWORD';
+  if (existingUser) return 'login';
+  return isEmail(email) && email.endsWith(EPITECH_DOMAIN) ? 'create' : 'NOT_EPITECH_ACCOUNT';
 }
 
 module.exports = {
   DEFAULT_ADMIN_EMAIL,
+  MAX_NAME_LENGTH,
   validatePassword,
   validateName,
   isEmail,
@@ -56,5 +74,8 @@ module.exports = {
   ACCENT_COLORS,
   validateAccentColor,
   canDeleteAccount,
-  signupKind,
+  canChangeRole,
+  STAFF_ROLES,
+  isStaff,
+  microsoftSignInKind,
 };

@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { currentUser } from './api';
 import { applyAccent } from './lib/accent';
 import Login from './pages/Login';
+import LoginCallback from './pages/LoginCallback';
 import Account from './pages/Account';
 import NotFound from './pages/NotFound';
 import AppShell from './components/AppShell';
@@ -20,6 +21,7 @@ import Teach from './pages/admin/Teach';
 import History from './pages/admin/History';
 import RunDetail from './pages/admin/RunDetail';
 import Accounts from './pages/admin/Accounts';
+import { isAdmin, isStaff } from './lib/roles';
 
 function RequireUser({ children }) {
   const user = currentUser();
@@ -37,6 +39,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/login/callback" element={<LoginCallback />} />
       <Route path="/join" element={<Navigate to="/" replace />} />
       <Route
         path="/*"
@@ -44,7 +47,7 @@ export default function App() {
           <RequireUser>
             <AppShell user={user}>
               <Routes>
-                {user?.role === 'admin' ? (
+                {isStaff(user) ? (
                   <>
                     <Route path="/" element={<AdminHome />} />
                     <Route path="/workshops" element={<Workshops />} />
@@ -52,7 +55,7 @@ export default function App() {
                     <Route path="/teach" element={<Teach />} />
                     <Route path="/history" element={<History />} />
                     <Route path="/history/:runId" element={<RunDetail />} />
-                    <Route path="/accounts" element={<Accounts />} />
+                    {isAdmin(user) && <Route path="/accounts" element={<Accounts />} />}
                     <Route path="/workshops/:id/edit" element={<WorkshopEditor />} />
                     <Route path="/workshops/:id/docs/edit" element={<DocsEditor />} />
                     <Route path="/workshops/:id/review" element={<WorkshopReview />} />

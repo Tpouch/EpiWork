@@ -1,5 +1,6 @@
 const prisma = require('../db');
 const { findSessionByToken } = require('../accounts/accounts');
+const { isStaff } = require('../accounts/rules');
 
 function bearerToken(header) {
   const match = /^Bearer (\S+)$/.exec(header ?? '');
@@ -24,6 +25,16 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+function requireStaff(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Login required' });
+  }
+  if (!isStaff(req.user.role)) {
+    return res.status(403).json({ error: 'Teacher or admin access required' });
+  }
+  next();
+}
+
 function requireUser(req, res, next) {
   if (!req.user) {
     return res.status(401).json({ error: 'Login required' });
@@ -31,4 +42,4 @@ function requireUser(req, res, next) {
   next();
 }
 
-module.exports = { attachUser, requireAdmin, requireUser };
+module.exports = { attachUser, requireAdmin, requireStaff, requireUser };

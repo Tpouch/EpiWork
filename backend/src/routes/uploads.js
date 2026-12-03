@@ -1,7 +1,7 @@
 const express = require('express');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { requireAdmin } = require('../middleware/auth');
+const { requireStaff } = require('../middleware/auth');
 const { ALLOWED_TYPES, MAX_BYTES, newUploadName, isUploadName, uploadError } = require('../uploads/uploads');
 const router = express.Router();
 
@@ -9,7 +9,7 @@ const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '..', '..', 'u
 
 router.post(
   '/uploads',
-  requireAdmin,
+  requireStaff,
   express.raw({ type: ALLOWED_TYPES, limit: MAX_BYTES }),
   async (req, res) => {
     const contentType = req.headers['content-type'];

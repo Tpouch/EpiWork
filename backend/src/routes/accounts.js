@@ -1,7 +1,7 @@
 const express = require('express');
 const prisma = require('../db');
 const { requireAdmin } = require('../middleware/auth');
-const { listAccounts, createAdmin, resetPassword, deleteAccount } = require('../accounts/accounts');
+const { listAccounts, createAdmin, resetPassword, deleteAccount, addTeacher, changeRole } = require('../accounts/accounts');
 const { sendAccountError } = require('./sendAccountError');
 
 const router = express.Router();
@@ -23,6 +23,25 @@ router.post('/accounts', requireAdmin, async (req, res) => {
   const { name, email, password } = req.body ?? {};
   try {
     res.status(201).json(await createAdmin(prisma, { name, email, password }));
+  } catch (err) {
+    sendAccountError(res, err);
+  }
+});
+
+router.post('/accounts/teachers', requireAdmin, async (req, res) => {
+  const { name, email } = req.body ?? {};
+  try {
+    res.status(201).json(await addTeacher(prisma, { name, email }));
+  } catch (err) {
+    sendAccountError(res, err);
+  }
+});
+
+router.patch('/accounts/:id/role', requireAdmin, async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return invalidId(res);
+  try {
+    res.json(await changeRole(prisma, req.user.id, id, req.body?.role));
   } catch (err) {
     sendAccountError(res, err);
   }

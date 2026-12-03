@@ -1,4 +1,5 @@
 const BASE = '/api';
+export const MICROSOFT_LOGIN_URL = `${BASE}/auth/microsoft`;
 const SESSION_KEY = 'epiwork_session';
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
@@ -65,9 +66,8 @@ async function startSession(path, body) {
 }
 
 export const api = {
-  lookupEmail: (email) => request('/auth/lookup', { method: 'POST', body: { email } }),
   login: (email, password) => startSession('/auth/login', { email, password }),
-  signup: (email, password) => startSession('/auth/signup', { email, password }),
+  finishMicrosoftLogin: () => startSession('/auth/microsoft/session', {}),
   logout: async () => {
     try {
       await request('/auth/logout', { method: 'POST', body: {} });
@@ -90,6 +90,8 @@ export const api = {
     request('/me/password', { method: 'POST', body: { currentPassword, newPassword } }),
   listAccounts: () => request('/accounts'),
   createAdmin: (data) => request('/accounts', { method: 'POST', body: data }),
+  addTeacher: (data) => request('/accounts/teachers', { method: 'POST', body: data }),
+  changeRole: (id, role) => request(`/accounts/${id}/role`, { method: 'PATCH', body: { role } }),
   resetPassword: (id, password) => request(`/accounts/${id}/password`, { method: 'POST', body: { password } }),
   deleteAccount: (id) => request(`/accounts/${id}`, { method: 'DELETE' }),
   listWorkshops: () => request('/workshops'),

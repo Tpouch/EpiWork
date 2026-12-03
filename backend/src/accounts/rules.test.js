@@ -7,7 +7,9 @@ const {
   ACCENT_COLORS,
   validateAccentColor,
   canDeleteAccount,
-  signupKind,
+  canChangeRole,
+  isStaff,
+  microsoftSignInKind,
 } = require('./rules');
 
 describe('validatePassword', () => {
@@ -79,27 +81,38 @@ describe('canDeleteAccount', () => {
   });
 });
 
-describe('signupKind', () => {
-  test('a known user with a password logs in', () => {
-    expect(signupKind('lea.martin@epitech.eu', { role: 'student', passwordHash: 'scrypt$x$y' })).toBe('login');
-    expect(signupKind('sam@devgoblin.fr', { role: 'admin', passwordHash: 'scrypt$x$y' })).toBe('login');
+describe('canChangeRole', () => {
+  const student = { id: 5, role: 'student', email: 'lea@epitech.eu' };
+  const admin = { id: 2, role: 'admin', email: 'sam@devgoblin.fr' };
+
+  test('refuses a role other than student or teacher', () => {
+    expect(canChangeRole({ actorId: 1, target: student, role: 'admin', adminCount: 2 })).toBe('INVALID_ROLE');
   });
 
-  test('a legacy student without a password signs up', () => {
-    expect(signupKind('lea.martin@epitech.eu', { role: 'student', passwordHash: null })).toBe('signup');
+  test('refuses changing your own role', () => {
+    expect(canChangeRole({ actorId: 2, target: admin, role: 'teacher', adminCount: 2 })).toBe('CANNOT_CHANGE_OWN_ROLE');
   });
 
-  test('an unknown Epitech email signs up', () => {
-    expect(signupKind('lea.martin@epitech.eu', null)).toBe('signup');
+  test('refuses changing the base admin', () => {
+    const target = { id: 3, role: 'admin', email: DEFAULT_ADMIN_EMAIL };
+    expect(canChangeRole({ actorId: 2, target, role: 'teacher', adminCount: 2 })).toBe('ACCOUNT_PROTECTED');
   });
 
-  test('an unknown non-Epitech email is forbidden', () => {
-    expect(signupKind('lea@gmail.com', null)).toBe('forbidden');
-    expect(signupKind('', null)).toBe('forbidden');
+  test('refuses demoting the last admin', () => {
+    expect(canChangeRole({ actorId: 1, target: admin, role: 'teacher', adminCount: 1 })).toBe('LAST_ADMIN');
   });
 
-  test('an admin without a password is forbidden', () => {
-    expect(signupKind('admin@devgoblin.fr', { role: 'admin', passwordHash: null })).toBe('forbidden');
+  test('allows student to teacher', () => {
+    expect(canChangeRole({ actorId: 1, target: student, role: 'teacher', adminCount: 1 })).toBeNull();
+  });
+
+  test('allows teacher to student', () => {
+    const teacher = { id: 6, role: 'teacher', email: 't@epitech.eu' };
+    expect(canChangeRole({ actorId: 1, target: teacher, role: 'student', adminCount: 1 })).toBeNull();
+  });
+
+  test('allows admin to teacher when two admins exist', () => {
+    expect(canChangeRole({ actorId: 1, target: admin, role: 'teacher', adminCount: 2 })).toBeNull();
   });
 });
 
@@ -124,5 +137,43 @@ describe('validateAccentColor', () => {
     expect(validateAccentColor('blue')).toBe('Pick one of the available accent colors.');
     expect(validateAccentColor('#b7ff4c')).not.toBeNull();
     expect(validateAccentColor(undefined)).not.toBeNull();
+  });
+});
+
+describe('isStaff', () => {
+  test('is true for admin and teacher', () => {
+    expect(isStaff('admin')).toBe(true);
+    expect(isStaff('teacher')).toBe(true);
+  });
+
+  test('is false for a student or an unknown role', () => {
+    expect(isStaff('student')).toBe(false);
+    expect(isStaff(undefined)).toBe(false);
+  });
+});
+
+describe('microsoftSignInKind', () => {
+  test('logs an existing student in', () => {
+    expect(microsoftSignInKind({ role: 'student' }, 'lea.martin@epitech.eu')).toBe('login');
+  });
+
+  test('logs an existing teacher in whatever the email domain', () => {
+    expect(microsoftSignInKind({ role: 'teacher' }, 'tina@gmail.com')).toBe('login');
+  });
+
+  test('sends an admin to the password form', () => {
+    expect(microsoftSignInKind({ role: 'admin' }, 'sam@epitech.eu')).toBe('ADMIN_USE_PASSWORD');
+  });
+
+  test('creates an unknown @epitech.eu account', () => {
+    expect(microsoftSignInKind(null, 'lea.martin@epitech.eu')).toBe('create');
+  });
+
+  test('refuses an unknown account outside @epitech.eu', () => {
+    expect(microsoftSignInKind(null, 'lea@gmail.com')).toBe('NOT_EPITECH_ACCOUNT');
+  });
+
+  test('refuses an unknown account on a look-alike domain', () => {
+    expect(microsoftSignInKind(null, 'lea@notepitech.eu')).toBe('NOT_EPITECH_ACCOUNT');
   });
 });

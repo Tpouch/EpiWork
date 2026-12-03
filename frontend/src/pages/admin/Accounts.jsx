@@ -6,6 +6,8 @@ import { Input } from '../../components/ui/input';
 import AccountsTable from '../../components/accounts/AccountsTable';
 import RoleFilter from '../../components/accounts/RoleFilter';
 import NewAdminModal from '../../components/accounts/NewAdminModal';
+import NewTeacherModal from '../../components/accounts/NewTeacherModal';
+import ChangeRoleModal from '../../components/accounts/ChangeRoleModal';
 import ResetPasswordModal from '../../components/accounts/ResetPasswordModal';
 import DeleteAccountModal from '../../components/accounts/DeleteAccountModal';
 import { api, currentUser } from '../../api';
@@ -19,8 +21,8 @@ function matches(account, query, role) {
 
 function roleCounts(accounts) {
   if (!accounts) return undefined;
-  const admin = accounts.filter((a) => a.role === 'admin').length;
-  return { all: accounts.length, admin, student: accounts.length - admin };
+  const count = (role) => accounts.filter((a) => a.role === role).length;
+  return { all: accounts.length, admin: count('admin'), teacher: count('teacher'), student: count('student') };
 }
 
 function NoMatch({ onClear }) {
@@ -76,10 +78,16 @@ export default function Accounts() {
         eyebrow="Manage"
         title="Accounts"
         actions={
-          <Button onClick={() => setDialog({ kind: 'new' })}>
-            <UserPlus aria-hidden="true" />
-            New admin
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => setDialog({ kind: 'teacher' })}>
+              <UserPlus aria-hidden="true" />
+              Add teacher
+            </Button>
+            <Button onClick={() => setDialog({ kind: 'new' })}>
+              <UserPlus aria-hidden="true" />
+              New admin
+            </Button>
+          </div>
         }
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -104,14 +112,17 @@ export default function Accounts() {
             accounts={visible}
             meId={meId}
             onReset={(account) => setDialog({ kind: 'reset', account })}
+            onChangeRole={(account) => setDialog({ kind: 'role', account })}
             onDelete={(account) => setDialog({ kind: 'delete', account })}
           />
           <p className="px-1 text-xs text-ink-3">
-            Students create their own account with their Epitech email. The base admin can&apos;t be deleted.
+            Students sign in with Microsoft. Teachers are added here. The base admin can&apos;t be deleted.
           </p>
         </div>
       )}
       {dialog?.kind === 'new' && <NewAdminModal onClose={closeDialog} />}
+      {dialog?.kind === 'teacher' && <NewTeacherModal onClose={closeDialog} />}
+      {dialog?.kind === 'role' && <ChangeRoleModal account={dialog.account} onClose={closeDialog} />}
       {dialog?.kind === 'reset' && <ResetPasswordModal account={dialog.account} onClose={closeDialog} />}
       {dialog?.kind === 'delete' && <DeleteAccountModal account={dialog.account} onClose={closeDialog} />}
     </div>

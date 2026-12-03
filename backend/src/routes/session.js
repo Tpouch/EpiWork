@@ -1,6 +1,6 @@
 const express = require('express');
 const prisma = require('../db');
-const { requireAdmin, requireUser } = require('../middleware/auth');
+const { requireStaff, requireUser } = require('../middleware/auth');
 const {
   SessionError,
   getSessionOverview,
@@ -24,19 +24,19 @@ function parseId(value) {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-router.get('/session', requireAdmin, async (req, res) => {
+router.get('/session', requireStaff, async (req, res) => {
   res.json(await getSessionOverview(prisma));
 });
 
-router.get('/session/progress', requireAdmin, async (req, res) => {
+router.get('/session/progress', requireStaff, async (req, res) => {
   res.json(await activeSessionProgress(prisma));
 });
 
-router.get('/session/events', requireAdmin, async (req, res) => {
+router.get('/session/events', requireStaff, async (req, res) => {
   res.json(await activeSessionEvents(prisma));
 });
 
-router.post('/workshops/:id/launch', requireAdmin, async (req, res) => {
+router.post('/workshops/:id/launch', requireStaff, async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return res.status(400).json({ error: 'Invalid workshop id.' });
   try {
@@ -46,7 +46,7 @@ router.post('/workshops/:id/launch', requireAdmin, async (req, res) => {
   }
 });
 
-router.post('/workshops/:id/end', requireAdmin, async (req, res) => {
+router.post('/workshops/:id/end', requireStaff, async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return res.status(400).json({ error: 'Invalid workshop id.' });
   try {

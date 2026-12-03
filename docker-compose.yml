@@ -2,13 +2,23 @@ services:
   backend:
     build: ./backend
     ports:
-      - "4000:4000"
+      - "${PORT:-4000}:${PORT:-4000}"
     env_file:
       - path: ./.env
         required: false
+    # Each ${VAR} is read from the shell or the root .env locally, and is listed
+    # as an editable variable by Coolify. See backend/.env.example for what each one does.
     environment:
       - DATABASE_URL=file:/data/dev.db
       - UPLOAD_DIR=/data/uploads
+      - PORT=${PORT:-4000}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - WORKSHOP_SECRET=${WORKSHOP_SECRET:-}
+      - PUBLIC_API_URL=${PUBLIC_API_URL:-}
+      - MICROSOFT_TENANT_ID=${MICROSOFT_TENANT_ID:-}
+      - MICROSOFT_CLIENT_ID=${MICROSOFT_CLIENT_ID:-}
+      - MICROSOFT_CLIENT_SECRET=${MICROSOFT_CLIENT_SECRET:-}
+      - APP_URL=${APP_URL:-}
     volumes:
       - backend-data:/data
     develop:
@@ -24,9 +34,9 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "5173:5173"
+      - "${APP_PORT:-5173}:5173"
     environment:
-      - VITE_API_PROXY_TARGET=http://backend:4000
+      - VITE_API_PROXY_TARGET=http://backend:${PORT:-4000}
     depends_on:
       - backend
     develop:
