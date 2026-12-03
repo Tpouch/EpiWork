@@ -2,6 +2,7 @@ const { hashPassword, verifyPassword } = require('./passwords');
 const { newToken, hashToken } = require('./tokens');
 const {
   DEFAULT_ADMIN_EMAIL,
+  MAX_NAME_LENGTH,
   validatePassword,
   validateName,
   isEmail,
@@ -83,8 +84,9 @@ async function loginWithMicrosoft(prisma, { email, name }) {
   if (MICROSOFT_REFUSALS[kind]) throw new AccountError(403, kind, MICROSOFT_REFUSALS[kind]);
   if (kind === 'login') return startSession(prisma, existing);
   const claimedName = typeof name === 'string' ? name.trim() : '';
+  const fullName = claimedName || nameFromEpitechEmail(normalized) || normalized;
   const user = await prisma.user.create({
-    data: { name: claimedName || nameFromEpitechEmail(normalized) || normalized, email: normalized, role: 'student' },
+    data: { name: fullName.slice(0, MAX_NAME_LENGTH).trim(), email: normalized, role: 'student' },
   });
   return startSession(prisma, user);
 }

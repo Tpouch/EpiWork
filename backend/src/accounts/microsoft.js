@@ -129,7 +129,24 @@ function callbackFailure(query) {
   return null;
 }
 
+// Parsed by hand: one cookie does not justify a cookie-parser dependency.
+function readCookie(header, name) {
+  if (typeof header !== 'string') return null;
+  for (const part of header.split(';')) {
+    const [key, ...value] = part.trim().split('=');
+    if (key === name) return value.join('=');
+  }
+  return null;
+}
+
+// The state must come back to the browser that started the sign-in, or a
+// callback link finished by someone else would sign this browser in as them.
+function stateMatchesCookie(cookieState, state) {
+  return Boolean(cookieState) && cookieState === state;
+}
+
 module.exports = {
+  PENDING_TTL_MS,
   readConfig,
   randomSecret,
   createPendingStore,
@@ -139,4 +156,6 @@ module.exports = {
   checkClaims,
   emailFromClaims,
   callbackFailure,
+  readCookie,
+  stateMatchesCookie,
 };

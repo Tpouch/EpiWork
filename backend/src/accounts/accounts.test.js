@@ -148,6 +148,11 @@ describe('accounts: authentication', () => {
     expect(user.name).toBe('Lea Martin');
   });
 
+  test('loginWithMicrosoft caps a long claimed name at 80 characters', async () => {
+    const { user } = await loginWithMicrosoft(prisma, { email: 'lea.martin@epitech.eu', name: 'L'.repeat(100) });
+    expect(user.name).toBe('L'.repeat(80));
+  });
+
   test('loginWithMicrosoft refuses an admin with ADMIN_USE_PASSWORD', async () => {
     await createUser();
     await expect(loginWithMicrosoft(prisma, { email: 'sam@devgoblin.fr', name: 'Sam' }))

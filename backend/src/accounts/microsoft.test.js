@@ -7,6 +7,8 @@ const {
   checkClaims,
   emailFromClaims,
   callbackFailure,
+  readCookie,
+  stateMatchesCookie,
 } = require('./microsoft');
 
 const ENV = {
@@ -204,5 +206,42 @@ describe('callbackFailure', () => {
 
   test('a code with a state is not a failure', () => {
     expect(callbackFailure({ code: 'c', state: 's' })).toBeNull();
+  });
+});
+
+describe('readCookie', () => {
+  test('finds the named cookie among others', () => {
+    expect(readCookie('theme=dark; epiwork_ms_state=abc-123_x; other=1', 'epiwork_ms_state')).toBe('abc-123_x');
+  });
+
+  test('keeps an equals sign inside the value', () => {
+    expect(readCookie('a=b=c', 'a')).toBe('b=c');
+  });
+
+  test('ignores a cookie whose name only ends with the wanted name', () => {
+    expect(readCookie('xepiwork_ms_state=abc', 'epiwork_ms_state')).toBeNull();
+  });
+
+  test('returns null without the cookie or without a header', () => {
+    expect(readCookie('theme=dark', 'epiwork_ms_state')).toBeNull();
+    expect(readCookie(undefined, 'epiwork_ms_state')).toBeNull();
+  });
+});
+
+describe('stateMatchesCookie', () => {
+  test('accepts a cookie equal to the state', () => {
+    expect(stateMatchesCookie('s1', 's1')).toBe(true);
+  });
+
+  test('rejects a missing cookie', () => {
+    expect(stateMatchesCookie(null, 's1')).toBe(false);
+  });
+
+  test('rejects a cookie from another sign-in', () => {
+    expect(stateMatchesCookie('s2', 's1')).toBe(false);
+  });
+
+  test('rejects an empty cookie and an empty state', () => {
+    expect(stateMatchesCookie('', '')).toBe(false);
   });
 });

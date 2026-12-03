@@ -66,6 +66,7 @@ function microsoftSignInKind(existingUser, email) {
 
 module.exports = {
   DEFAULT_ADMIN_EMAIL,
+  MAX_NAME_LENGTH,
   validatePassword,
   validateName,
   isEmail,

@@ -115,9 +115,9 @@ What happens on sign-in:
 - An unknown account with an `@epitech.eu` email is created as a student, named from the Microsoft profile.
 - An unknown account with any other email is refused (`NOT_EPITECH_ACCOUNT`): guests invited into the tenant are not students.
 - An admin is refused (`ADMIN_USE_PASSWORD`) and signs in with their password.
-- Errors come back to the login page as `/login?error=<CODE>`: `MICROSOFT_NOT_CONFIGURED`, `MICROSOFT_CANCELLED`, `MICROSOFT_FAILED`, `MICROSOFT_STATE_INVALID` (the sign-in took longer than 10 minutes, the backend restarted, or the callback page was reloaded), `ADMIN_USE_PASSWORD`, `NOT_EPITECH_ACCOUNT`.
+- Errors come back to the login page as `/login?error=<CODE>`: `MICROSOFT_NOT_CONFIGURED`, `MICROSOFT_CANCELLED`, `MICROSOFT_FAILED`, `MICROSOFT_STATE_INVALID` (the sign-in took longer than 10 minutes, the backend restarted, the callback page was reloaded, or the sign-in was finished in another browser), `ADMIN_USE_PASSWORD`, `NOT_EPITECH_ACCOUNT`.
 
-Pending sign-ins (`state`, `nonce`, PKCE verifier) are kept in memory for 10 minutes, which assumes a single backend process.
+Pending sign-ins (`state`, `nonce`, PKCE verifier) are kept in memory for 10 minutes, which assumes a single backend process. The `state` is also stored in a 10 minute `HttpOnly` cookie (`epiwork_ms_state`, `Secure` when `APP_URL` is `https:`) and the callback refuses a `state` that does not match it, so a callback link finished by someone else cannot sign your browser in to their account.
 
 ## Running with Docker
 
@@ -170,7 +170,7 @@ backend/
   src/
     index.js              # Express app; listen() only when run directly
     db.js                 # the single PrismaClient instance
-    middleware/auth.js    # attachUser, requireUser, requireAdmin
+    middleware/auth.js    # attachUser, requireUser, requireStaff (teachers and admins), requireAdmin
     routes/               # HTTP layer, one file per area
     accounts/             # password and Microsoft login, passwords, tokens, account rules
     progress/             # step progress state machine
@@ -249,7 +249,7 @@ Defined in `backend/prisma/schema.prisma`.
 
 | Model | Holds |
 |---|---|
-| `User` | Admins and students: name, email, role, password hash, accent color. |
+| `User` | Students, teachers and admins: name, email, role, password hash (admins only), accent color. |
 | `Session` | Login sessions (hashed bearer tokens). |
 | `Workshop` | Title, description, icon, and live state (`isActive`, `joinCode`, `launchedAt`). |
 | `Step` | Ordered steps of a workshop; checkpoint flag and optional question (`text`, `multiple_choice`, `confirm`). |
