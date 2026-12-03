@@ -61,7 +61,10 @@ router.get('/auth/microsoft/callback', async (req, res) => {
   // Cleared first so every exit drops it: a state is never usable twice.
   res.clearCookie(STATE_COOKIE, microsoftCookieOptions());
   const failure = callbackFailure(req.query);
-  if (failure) return redirectToLogin(res, failure);
+  if (failure) {
+    if (req.query.error) console.warn('Microsoft returned an error:', req.query.error, req.query.error_description);
+    return redirectToLogin(res, failure);
+  }
   const config = readConfig(process.env);
   if (!config) return redirectToLogin(res, 'MICROSOFT_NOT_CONFIGURED');
   const { code, state } = req.query;
@@ -79,7 +82,10 @@ router.get('/auth/microsoft/callback', async (req, res) => {
     res.cookie(SESSION_COOKIE, token, { ...microsoftCookieOptions(), maxAge: SESSION_HANDOVER_MS });
     res.redirect('/login/callback');
   } catch (err) {
-    if (err instanceof AccountError) return redirectToLogin(res, err.code);
+    if (err instanceof AccountError) {
+      if (err.reason) console.warn('Microsoft sign-in refused:', err.reason);
+      return redirectToLogin(res, err.code);
+    }
     console.error('Microsoft sign-in failed:', err);
     redirectToLogin(res, 'MICROSOFT_FAILED');
   }

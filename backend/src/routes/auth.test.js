@@ -40,4 +40,41 @@ describe('Microsoft session handover', () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error.code).toBe('NO_PENDING_SIGN_IN');
   });
+
+  describe('Microsoft callback state guard', () => {
+    const saved = {};
+    const ENV = {
+      MICROSOFT_TENANT_ID: 'tenant-1',
+      MICROSOFT_CLIENT_ID: 'client-1',
+      MICROSOFT_CLIENT_SECRET: 'secret-1',
+      APP_URL: 'http://localhost:5173',
+    };
+
+    beforeAll(() => {
+      for (const key of Object.keys(ENV)) saved[key] = process.env[key];
+      Object.assign(process.env, ENV);
+    });
+
+    afterAll(() => {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    });
+
+    test('redirects to MICROSOFT_STATE_INVALID without a state cookie', async () => {
+      const res = await fetch(`${base}/auth/microsoft/callback?code=c&state=s`, { redirect: 'manual' });
+      expect(res.status).toBe(302);
+      expect(res.headers.get('location')).toBe('/login?error=MICROSOFT_STATE_INVALID');
+    });
+
+    test('redirects to MICROSOFT_STATE_INVALID when the cookie holds another state', async () => {
+      const res = await fetch(`${base}/auth/microsoft/callback?code=c&state=s`, {
+        redirect: 'manual',
+        headers: { Cookie: 'epiwork_ms_state=other' },
+      });
+      expect(res.status).toBe(302);
+      expect(res.headers.get('location')).toBe('/login?error=MICROSOFT_STATE_INVALID');
+    });
+  });
 });

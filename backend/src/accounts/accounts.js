@@ -68,7 +68,7 @@ async function login(prisma, { email, password }) {
   const user = await findByEmail(prisma, normalizeEmail(email));
   const valid = user?.role === 'admin' ? await verifyPassword(password, user.passwordHash) : false;
   if (!valid) {
-    throw new AccountError(401, 'INVALID_CREDENTIALS', 'Wrong email or password. Ask a teacher if you forgot it.');
+    throw new AccountError(401, 'INVALID_CREDENTIALS', 'Wrong email or password. Ask another admin if you forgot it.');
   }
   return startSession(prisma, user);
 }
@@ -97,20 +97,21 @@ const MICROSOFT_FAILURES = {
   MICROSOFT_FAILED: 'Microsoft sign-in failed. Try again.',
 };
 
-function microsoftFailure(code) {
-  return new AccountError(400, code, MICROSOFT_FAILURES[code]);
+// The reason is for the server log only: the browser just gets the code.
+function microsoftFailure(code, reason) {
+  return Object.assign(new AccountError(400, code, MICROSOFT_FAILURES[code]), { reason });
 }
 
 // Errors from the token request itself are left unwrapped: they are unexpected
 // and the route logs them.
 async function completeMicrosoftLogin(prisma, { config, pending, state, code, now, fetchFn }) {
   const entry = pending.take(state);
-  if (!entry) throw microsoftFailure('MICROSOFT_STATE_INVALID');
+  if (!entry) throw microsoftFailure('MICROSOFT_STATE_INVALID', 'state unknown or expired');
   const claims = await exchangeCode(config, { code, verifier: entry.verifier }, fetchFn);
   const expected = { clientId: config.clientId, tenantId: config.tenantId, nonce: entry.nonce, now };
-  if (!checkClaims(claims, expected)) throw microsoftFailure('MICROSOFT_FAILED');
+  if (!checkClaims(claims, expected)) throw microsoftFailure('MICROSOFT_FAILED', 'id token claims rejected (aud, tid, iss, nonce or exp)');
   const username = usernameFromClaims(claims);
-  if (!username) throw microsoftFailure('MICROSOFT_FAILED');
+  if (!username) throw microsoftFailure('MICROSOFT_FAILED', 'id token has no preferred_username');
   return loginWithMicrosoft(prisma, { email: username, name: claims.name });
 }
 

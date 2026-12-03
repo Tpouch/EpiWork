@@ -99,7 +99,11 @@ async function exchangeCode(config, { code, verifier }, fetchFn = fetch) {
       scope: SCOPE,
     }),
   });
-  if (!response.ok) throw new Error(`Microsoft token endpoint answered ${response.status}`);
+  if (!response.ok) {
+    // Microsoft's error and error_description hold no secrets and name the misconfiguration.
+    const { error, error_description: description } = await response.json().catch(() => ({}));
+    throw new Error(`Microsoft token endpoint answered ${response.status}: ${error ?? 'unknown'} ${description ?? ''}`.trim());
+  }
   const { id_token: idToken } = await response.json();
   return decodeIdToken(idToken);
 }

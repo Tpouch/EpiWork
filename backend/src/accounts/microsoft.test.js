@@ -125,8 +125,18 @@ describe('exchangeCode', () => {
     });
   });
 
-  test('throws on a 400 response', async () => {
-    await expect(exchangeCode(CONFIG, { code: 'bad', verifier: 'v' }, stubFetch(400, { error: 'invalid_grant' }))).rejects.toThrow();
+  test('throws on a 400 response with Microsoft error and description', async () => {
+    const fetchFn = stubFetch(400, { error: 'invalid_client', error_description: 'AADSTS7000215: Invalid client secret' });
+    await expect(exchangeCode(CONFIG, { code: 'bad', verifier: 'v' }, fetchFn)).rejects.toThrow(
+      'Microsoft token endpoint answered 400: invalid_client AADSTS7000215: Invalid client secret',
+    );
+  });
+
+  test('still throws with the status when the error body is not JSON', async () => {
+    const fetchFn = jest.fn(async () => ({ ok: false, status: 502, json: async () => { throw new SyntaxError('bad'); } }));
+    await expect(exchangeCode(CONFIG, { code: 'bad', verifier: 'v' }, fetchFn)).rejects.toThrow(
+      'Microsoft token endpoint answered 502: unknown',
+    );
   });
 
   test('throws when the response has no id token', async () => {
