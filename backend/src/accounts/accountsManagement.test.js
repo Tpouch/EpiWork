@@ -11,6 +11,8 @@ const {
   resetPassword,
   deleteAccount,
   updateAppearance,
+  addTeacher,
+  changeRole,
 } = require('./accounts');
 
 async function resetDb() {
@@ -208,5 +210,50 @@ describe('accounts: profile and management', () => {
 
   test('deleteAccount refuses an unknown account', async () => {
     await expect(deleteAccount(prisma, admin.id, 999999)).rejects.toMatchObject({ status: 404 });
+  });
+
+  test('addTeacher creates a passwordless teacher with a normalized email', async () => {
+    const teacher = await addTeacher(prisma, { name: ' Ada Prof ', email: ' Ada.Prof@Epitech.EU ' });
+    expect(teacher).toMatchObject({ name: 'Ada Prof', email: 'ada.prof@epitech.eu', role: 'teacher' });
+    const stored = await prisma.user.findUnique({ where: { id: teacher.id } });
+    expect(stored.passwordHash).toBeNull();
+  });
+
+  test('addTeacher promotes an existing student and keeps id and name', async () => {
+    const { token } = await startSession(prisma, student);
+    const teacher = await addTeacher(prisma, { name: 'Other Name', email: student.email });
+    expect(teacher).toMatchObject({ id: student.id, name: 'Lea Martin', role: 'teacher' });
+    expect(await findSessionByToken(prisma, token)).toBeNull();
+  });
+
+  test('addTeacher rejects an email already used by a teacher or admin', async () => {
+    await addTeacher(prisma, { name: 'Ada', email: 'ada@epitech.eu' });
+    await expect(addTeacher(prisma, { name: 'Ada', email: 'ada@epitech.eu' })).rejects.toMatchObject({ status: 409, code: 'EMAIL_TAKEN' });
+    await expect(addTeacher(prisma, { name: 'Sam', email: otherAdmin.email })).rejects.toMatchObject({ status: 409, code: 'EMAIL_TAKEN' });
+  });
+
+  test('addTeacher rejects a bad email or an empty name', async () => {
+    await expect(addTeacher(prisma, { name: 'Ada', email: 'nope' })).rejects.toMatchObject({ status: 400, code: 'INVALID_EMAIL' });
+    await expect(addTeacher(prisma, { name: '  ', email: 'ada@epitech.eu' })).rejects.toMatchObject({ status: 400, code: 'INVALID_NAME' });
+  });
+
+  test('changeRole demotes an admin to teacher and ends their sessions', async () => {
+    const { token } = await startSession(prisma, otherAdmin);
+    const updated = await changeRole(prisma, admin.id, otherAdmin.id, 'teacher');
+    expect(updated).toMatchObject({ id: otherAdmin.id, role: 'teacher' });
+    expect(await findSessionByToken(prisma, token)).toBeNull();
+  });
+
+  test('changeRole refuses the base admin', async () => {
+    await expect(changeRole(prisma, otherAdmin.id, admin.id, 'teacher')).rejects.toMatchObject({ status: 409, code: 'ACCOUNT_PROTECTED' });
+  });
+
+  test('changeRole refuses changing your own role', async () => {
+    await expect(changeRole(prisma, otherAdmin.id, otherAdmin.id, 'teacher')).rejects.toMatchObject({ status: 409, code: 'CANNOT_CHANGE_OWN_ROLE' });
+  });
+
+  test('changeRole refuses an invalid role and an unknown account', async () => {
+    await expect(changeRole(prisma, admin.id, student.id, 'admin')).rejects.toMatchObject({ status: 400, code: 'INVALID_ROLE' });
+    await expect(changeRole(prisma, admin.id, 999999, 'teacher')).rejects.toMatchObject({ status: 404, code: 'ACCOUNT_NOT_FOUND' });
   });
 });

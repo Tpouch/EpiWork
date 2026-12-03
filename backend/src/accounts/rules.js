@@ -44,6 +44,16 @@ function canDeleteAccount({ actorId, target, adminCount }) {
   return null;
 }
 
+const ASSIGNABLE_ROLES = ['student', 'teacher'];
+
+function canChangeRole({ actorId, target, role, adminCount }) {
+  if (!ASSIGNABLE_ROLES.includes(role)) return 'INVALID_ROLE';
+  if (target.id === actorId) return 'CANNOT_CHANGE_OWN_ROLE';
+  if (isProtectedAccount(target)) return 'ACCOUNT_PROTECTED';
+  if (target.role === 'admin' && adminCount <= 1) return 'LAST_ADMIN';
+  return null;
+}
+
 module.exports = {
   DEFAULT_ADMIN_EMAIL,
   validatePassword,
@@ -53,6 +63,7 @@ module.exports = {
   ACCENT_COLORS,
   validateAccentColor,
   canDeleteAccount,
+  canChangeRole,
   STAFF_ROLES,
   isStaff,
 };

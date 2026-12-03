@@ -8,6 +8,7 @@ const {
   isProtectedAccount,
   validateAccentColor,
   canDeleteAccount,
+  canChangeRole,
 } = require('./rules');
 const { normalizeEmail } = require('../sessions/joinIdentity');
 
@@ -197,6 +198,46 @@ async function deleteAccount(prisma, actorId, targetId) {
   ]);
 }
 
+async function addTeacher(prisma, { name, email }) {
+  assertValid('INVALID_NAME', validateName(name));
+  const normalized = normalizeEmail(email);
+  if (!isEmail(normalized)) throw invalidEmail();
+  const existing = await findByEmail(prisma, normalized);
+  if (!existing) {
+    const user = await prisma.user.create({
+      data: { name: name.trim(), email: normalized, role: 'teacher' },
+      select: PUBLIC_FIELDS,
+    });
+    return toPublic(user);
+  }
+  if (existing.role !== 'student') throw new AccountError(409, 'EMAIL_TAKEN', 'This email is already in use.');
+  return setRole(prisma, existing.id, 'teacher');
+}
+
+const ROLE_REFUSALS = {
+  INVALID_ROLE: 'Role must be student or teacher.',
+  CANNOT_CHANGE_OWN_ROLE: "You can't change your own role.",
+  ACCOUNT_PROTECTED: "The base admin account's role can't be changed.",
+  LAST_ADMIN: "You can't demote the last admin.",
+};
+
+// Sessions end with the role change so no stale permissions outlive it.
+async function setRole(prisma, userId, role) {
+  const [user] = await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: { role }, select: PUBLIC_FIELDS }),
+    prisma.session.deleteMany({ where: { userId } }),
+  ]);
+  return toPublic(user);
+}
+
+async function changeRole(prisma, actorId, targetId, role) {
+  const target = await findAccountOrThrow(prisma, targetId);
+  const adminCount = await prisma.user.count({ where: { role: 'admin' } });
+  const refusal = canChangeRole({ actorId, target, role, adminCount });
+  if (refusal) throw new AccountError(refusal === 'INVALID_ROLE' ? 400 : 409, refusal, ROLE_REFUSALS[refusal]);
+  return setRole(prisma, targetId, role);
+}
+
 module.exports = {
   AccountError,
   DEFAULT_ADMIN_EMAIL,
@@ -216,4 +257,6 @@ module.exports = {
   createAdmin,
   resetPassword,
   deleteAccount,
+  addTeacher,
+  changeRole,
 };

@@ -7,6 +7,7 @@ const {
   ACCENT_COLORS,
   validateAccentColor,
   canDeleteAccount,
+  canChangeRole,
   isStaff,
 } = require('./rules');
 
@@ -76,6 +77,41 @@ describe('canDeleteAccount', () => {
 
   test('allows deleting a student', () => {
     expect(canDeleteAccount({ actorId: 1, target: { id: 5, role: 'student' }, adminCount: 1 })).toBeNull();
+  });
+});
+
+describe('canChangeRole', () => {
+  const student = { id: 5, role: 'student', email: 'lea@epitech.eu' };
+  const admin = { id: 2, role: 'admin', email: 'sam@devgoblin.fr' };
+
+  test('refuses a role other than student or teacher', () => {
+    expect(canChangeRole({ actorId: 1, target: student, role: 'admin', adminCount: 2 })).toBe('INVALID_ROLE');
+  });
+
+  test('refuses changing your own role', () => {
+    expect(canChangeRole({ actorId: 2, target: admin, role: 'teacher', adminCount: 2 })).toBe('CANNOT_CHANGE_OWN_ROLE');
+  });
+
+  test('refuses changing the base admin', () => {
+    const target = { id: 3, role: 'admin', email: DEFAULT_ADMIN_EMAIL };
+    expect(canChangeRole({ actorId: 2, target, role: 'teacher', adminCount: 2 })).toBe('ACCOUNT_PROTECTED');
+  });
+
+  test('refuses demoting the last admin', () => {
+    expect(canChangeRole({ actorId: 1, target: admin, role: 'teacher', adminCount: 1 })).toBe('LAST_ADMIN');
+  });
+
+  test('allows student to teacher', () => {
+    expect(canChangeRole({ actorId: 1, target: student, role: 'teacher', adminCount: 1 })).toBeNull();
+  });
+
+  test('allows teacher to student', () => {
+    const teacher = { id: 6, role: 'teacher', email: 't@epitech.eu' };
+    expect(canChangeRole({ actorId: 1, target: teacher, role: 'student', adminCount: 1 })).toBeNull();
+  });
+
+  test('allows admin to teacher when two admins exist', () => {
+    expect(canChangeRole({ actorId: 1, target: admin, role: 'teacher', adminCount: 2 })).toBeNull();
   });
 });
 
