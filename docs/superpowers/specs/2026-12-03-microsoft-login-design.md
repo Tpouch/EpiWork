@@ -91,10 +91,17 @@ accounts. Admins maintain the list of teachers.
    - unknown with any other email → refused (`NOT_EPITECH_ACCOUNT`). Guests
      invited into the tenant carry the same `tid`, so the tenant check alone is
      not enough. (Builder call, from the builder check.)
-5. Start the usual session (`startSession`), then redirect to
-   `/login/callback#token=<token>` (relative: same origin as the app). On any failure redirect to
-   `/login?error=<CODE>`; the login page maps codes to messages.
-   The token travels in the fragment so it never reaches server logs.
+5. Start the usual session (`startSession`), put its token in a 60-second
+   HttpOnly cookie (`Path=/api/auth/microsoft`) and redirect to `/login/callback`
+   (relative: same origin as the app). That page calls
+   `POST /api/auth/microsoft/session`, which reads and clears the cookie and
+   returns `{ token, user }`. The token never appears in a URL, and a crafted
+   link cannot sign a victim into someone else's account (changed after an
+   automated security review: the first version passed the token in the URL
+   fragment). On any failure redirect to `/login?error=<CODE>`; the login page
+   maps codes to messages.
+6. The `state` itself is also bound to the browser with an HttpOnly cookie set
+   when the flow starts (login CSRF protection).
 
 Claim checks and the user decision are pure functions with Jest tests; the
 network part (token exchange) receives `fetch` as a parameter so it can be stubbed.
