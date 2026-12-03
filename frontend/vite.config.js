@@ -17,7 +17,8 @@ export default defineConfig({
   },
   server: {
     host: true,
-    allowedHosts: ['epiwork.devgoblin.fr'],
+    // The leading dot also allows every subdomain (production and staging).
+    allowedHosts: ['.devgoblin.fr'],
     proxy: Object.fromEntries(
       [
         '/api',
