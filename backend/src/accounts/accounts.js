@@ -51,10 +51,6 @@ async function assertEmailFree(prisma, email, exceptUserId = null) {
   }
 }
 
-function useMicrosoft() {
-  return new AccountError(401, 'USE_MICROSOFT', 'Students and teachers sign in with Microsoft.');
-}
-
 function passwordAdminOnly() {
   return new AccountError(409, 'PASSWORD_ADMIN_ONLY', 'Only admin accounts have a password.');
 }
@@ -67,8 +63,7 @@ async function startSession(prisma, user) {
 
 async function login(prisma, { email, password }) {
   const user = await findByEmail(prisma, normalizeEmail(email));
-  if (user && user.role !== 'admin') throw useMicrosoft();
-  const valid = user ? await verifyPassword(password, user.passwordHash) : false;
+  const valid = user?.role === 'admin' ? await verifyPassword(password, user.passwordHash) : false;
   if (!valid) {
     throw new AccountError(401, 'INVALID_CREDENTIALS', 'Wrong email or password. Ask a teacher if you forgot it.');
   }

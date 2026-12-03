@@ -39,19 +39,31 @@ describe('accounts: authentication', () => {
   test('refuses password login for a student even with the right password', async () => {
     await createUser({ name: 'Lea Martin', email: 'lea.martin@epitech.eu', role: 'student' });
     await expect(login(prisma, { email: 'lea.martin@epitech.eu', password: 'admin1234' }))
-      .rejects.toMatchObject({ status: 401, code: 'USE_MICROSOFT' });
+      .rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIALS' });
   });
 
   test('refuses password login for a teacher even with the right password', async () => {
     await createUser({ name: 'Tina Roux', email: 'tina@epitech.eu', role: 'teacher' });
     await expect(login(prisma, { email: 'tina@epitech.eu', password: 'admin1234' }))
-      .rejects.toMatchObject({ status: 401, code: 'USE_MICROSOFT' });
+      .rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIALS' });
+  });
+
+  test('refuses password login for a student with a wrong password', async () => {
+    await createUser({ name: 'Lea Martin', email: 'lea.martin@epitech.eu', role: 'student' });
+    await expect(login(prisma, { email: 'lea.martin@epitech.eu', password: 'nope-nope' }))
+      .rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIALS' });
+  });
+
+  test('refuses password login for a teacher with a wrong password', async () => {
+    await createUser({ name: 'Tina Roux', email: 'tina@epitech.eu', role: 'teacher' });
+    await expect(login(prisma, { email: 'tina@epitech.eu', password: 'nope-nope' }))
+      .rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIALS' });
   });
 
   test('refuses password login for a student without a password', async () => {
     await createUser({ name: 'Lea Martin', email: 'lea.martin@epitech.eu', role: 'student', password: null });
     await expect(login(prisma, { email: 'lea.martin@epitech.eu', password: 'whatever1' }))
-      .rejects.toMatchObject({ status: 401, code: 'USE_MICROSOFT' });
+      .rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIALS' });
   });
 
   test('still logs an admin in with email and password', async () => {
