@@ -6,6 +6,8 @@ EpiWork helps Epitech students prepare and run better workshops in **the Hub**. 
 
 > EpiWork is a **proof of concept**, built by Epitech students to try the idea out in real Hub workshops. It is not ready for production yet.
 
+![The host's live session: class map, help requests and activity](.github/screenshots/live-session.png)
+
 ## The Hub and its workshops
 
 At Epitech, the Hub is where students build free projects, give talks and run workshops. A Hub workshop is a 2 to 3 hour session where one student teaches the others something they are good at: a language, a tool, a technique.
@@ -21,13 +23,31 @@ The subjects are usually great. The activity often is not: the host knows the to
 
 ## How a workshop goes
 
-1. **The host prepares the workshop.** It is a list of steps, each with a title and instructions. A step can ask a question (free text, multiple choice, or a simple "I did it" confirmation). Some steps are **checkpoints**: the participant cannot go further until the host approves their answer.
+1. **The host prepares the workshop.** It is split into sections, each made of short steps with instructions in Markdown, an optional hint and an optional solution. Each step says what participants must do before moving on:
+   - nothing, for a step that is only a lesson;
+   - a **checkpoint**: the host approves the answer;
+   - a **question** with a free answer;
+   - a **QCM**, graded automatically;
+   - a **flag**: the participant runs the workshop's `./check` script on their machine and pastes the flag it prints.
+
+   The host can also write **docs pages** that participants open next to the steps.
 2. **The host launches it.** EpiWork gives a short join code to share with the room, on the projector or the board.
 3. **Participants join with the code** and start at step 1. Each step unlocks the next one when it is done.
-4. **Participants ask for help from the app.** One click on "I need help" and the host sees it, along with the step they are on.
-5. **The host follows the session live.** A progress rail shows every participant on their current step. Help requests and checkpoint answers are pinned at the top under "Needs you", where the host can resolve or approve them. A timeline tells the story of the session as it happens.
+4. **Participants ask for help from the app.** One click on "Ask for help" and the host sees it, along with the step they are on.
+5. **The host follows the session live.** A class map shows every participant on their current step. Help requests and checkpoint answers are pinned at the top under "Needs you", where the host can resolve or approve them. The host can unlock a step's solution for the whole class. A timeline tells the story of the session as it happens.
 6. **Participants finish and give feedback.** At the end, each one can rate the workshop from 1 to 5 stars and leave a comment, so the host knows what to improve next time.
 7. **The host ends the session.** It is saved to the history, with who joined, how far each participant got, and all the feedback.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Sign-in page with the Microsoft button](.github/screenshots/login.png) | ![Workshop editor with sections, sub steps and check types](.github/screenshots/workshop-editor.png) |
+| **Sign in.** Students and teachers use their Epitech Microsoft account. | **Prepare.** Sections, steps, hints, solutions and the check of each step. |
+| ![Student home with the join code field](.github/screenshots/student-home.png) | ![A step as a participant sees it](.github/screenshots/student-step.png) |
+| **Join.** Participants type the code and pick up where they left off. | **Follow.** One step at a time, with docs and a help button. |
+| ![History of a session with each participant's progress](.github/screenshots/history.png) | ![The live session in the dark theme](.github/screenshots/live-session-dark.png) |
+| **Look back.** Each session is kept with each participant's progress and feedback. | **Dark theme.** Every screen also comes in dark. |
 
 ## What each person can do
 
@@ -35,19 +55,19 @@ In the app, hosts have a **teacher** account, participants a **student** account
 
 ### Hosts (teachers and admins)
 
-- Create and edit workshops: icon, title, description and steps.
+- Create and edit workshops: icon, title, description, sections, steps and docs pages.
 - Preview a workshop exactly as a participant will see it.
 - Launch a workshop and share its join code.
 - Follow a live session: progress of each participant, help requests, checkpoint answers, timeline of what happened.
-- Approve checkpoint answers and mark help requests as resolved.
+- Approve checkpoint answers, mark help requests as resolved, and unlock a solution for the whole class.
 - Browse the history of past sessions with their results and feedback.
-- Admins also manage accounts: add teachers, switch an account between teacher and student, create other admins, reset an admin's password, delete an account.
+- Admins also manage accounts: add teachers, switch an account between teacher and student, create other admins, reset an admin's password, delete an account. They can also edit workshops from Claude through the admin MCP endpoint.
 
 ### Participants
 
 - Sign in with their Epitech Microsoft account. An `@epitech.eu` account is created as a student on its first sign-in.
 - Join a live workshop with the code given by the host.
-- Work through the steps, answer questions, ask for help.
+- Work through the steps, read the hints and docs, answer questions, check their work with `./check`, ask for help.
 - Rate a workshop when they finish it.
 - See their dashboard: workshops joined, workshops finished, steps completed.
 - Read back any workshop they took part in, even after the session is over.
