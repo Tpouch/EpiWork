@@ -2,7 +2,7 @@ services:
   backend:
     build: ./backend
     ports:
-      - "4000:4000"
+      - "${PORT:-4000}:${PORT:-4000}"
     env_file:
       - path: ./.env
         required: false
@@ -11,6 +11,7 @@ services:
     environment:
       - DATABASE_URL=file:/data/dev.db
       - UPLOAD_DIR=/data/uploads
+      - PORT=${PORT:-4000}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
       - WORKSHOP_SECRET=${WORKSHOP_SECRET:-}
       - PUBLIC_API_URL=${PUBLIC_API_URL:-}
@@ -35,7 +36,7 @@ services:
     ports:
       - "${APP_PORT:-5173}:5173"
     environment:
-      - VITE_API_PROXY_TARGET=http://backend:4000
+      - VITE_API_PROXY_TARGET=http://backend:${PORT:-4000}
     depends_on:
       - backend
     develop:
