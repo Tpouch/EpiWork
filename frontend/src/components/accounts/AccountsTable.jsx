@@ -12,7 +12,6 @@ const ROLE_HINTS = {
   student: 'Signs in with Microsoft',
 };
 
-
 function IconAction({ label, trigger }) {
   return (
     <Tooltip>
