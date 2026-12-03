@@ -23,15 +23,12 @@ function useLiveSession(staff, pathname) {
   return live;
 }
 
-function FocusBar() {
+// Peeks from the bottom-right edge; slides in on hover or focus and back out 12s after.
+function PeekingThemeToggle() {
   return (
-    // Frosted so content scrolling under the sticky bar stays hidden.
-    <header className="sticky top-0 z-30 bg-canvas/70 px-3 backdrop-blur-xl sm:px-6">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4">
-        <Link to="/" aria-label="EpiWork home"><Logo /></Link>
-        <ThemeToggle />
-      </div>
-    </header>
+    <div className="fixed right-0 bottom-6 z-40 translate-x-6 py-1.5 pl-1.5 transition-transform delay-[12s] duration-300 ease-out hover:-translate-x-4 hover:delay-0 focus-within:-translate-x-4 focus-within:delay-0 motion-reduce:transition-none">
+      <ThemeToggle className="shadow-e2" />
+    </div>
   );
 }
 
@@ -44,12 +41,13 @@ export default function AppShell({ user, children }) {
 
   if (focus) {
     return (
-      <div className="relative isolate min-h-dvh pb-3 sm:pb-6">
+      <div className="relative isolate min-h-dvh p-3">
         <AnimatedBackground accentHex={accentHex} />
-        <FocusBar />
-        <div className="px-3 sm:px-6">
-          <main className="mx-auto max-w-[1440px] rounded-shell bg-canvas p-4 shadow-e2 ring-1 ring-hairline sm:p-6">{children}</main>
+        <div className="min-h-[calc(100dvh-1.5rem)] rounded-shell bg-canvas p-4 shadow-e2 ring-1 ring-hairline sm:p-6">
+          <Link to="/" aria-label="EpiWork home" className="mb-4 inline-flex"><Logo /></Link>
+          <main>{children}</main>
         </div>
+        <PeekingThemeToggle />
       </div>
     );
   }

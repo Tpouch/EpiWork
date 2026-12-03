@@ -155,10 +155,10 @@ export default function StepPage() {
   const steps = rows.map((row) => row.step);
   const helpButton = <HelpButton requested={current.helpRequested} disabled={submitting} onClick={requestHelp} />;
   const doneCount = rows.filter((row) => row.status === 'done').length;
-  // On wide screens the workshop bar sticks under the focus bar; --sticky-top keeps the rail and docs below it.
+  // On wide screens the workshop bar sticks to the top; --sticky-top keeps the rail and docs below it.
   return (
-    <div className="flex flex-col gap-6 [--sticky-top:5rem] lg:[--sticky-top:11rem]">
-      <div className="lg:sticky lg:top-16 lg:z-20 lg:-my-2 lg:bg-canvas lg:py-2">
+    <div className="flex flex-col gap-6 lg:[--sticky-top:7rem]">
+      <div className="lg:sticky lg:top-0 lg:z-20 lg:-my-2 lg:bg-canvas lg:py-2">
         <WorkshopHeader
           workshop={workshop}
           backTo="/my-workshops"

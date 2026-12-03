@@ -87,7 +87,7 @@ export default function StepEditor({ step, label, onSaved, onDelete }) {
       </article>
       <aside
         aria-label="Sub step settings"
-        className="flex flex-col gap-5 rounded-card bg-surface p-5 ring-1 ring-line lg:sticky lg:top-20"
+        className="flex flex-col gap-5 rounded-card bg-surface p-5 ring-1 ring-line lg:sticky lg:top-4"
       >
         <CheckpointSummary step={step} onSave={saveCheck} />
         <Button variant="ghost" size="sm" className="self-start text-danger hover:bg-danger-soft" onClick={onDelete}>

@@ -84,7 +84,7 @@ export default function EditorSidebar({
   return (
     <nav
       aria-label="Steps"
-      className="flex flex-col gap-1 rounded-card bg-surface p-3 ring-1 ring-line lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
+      className="flex flex-col gap-1 rounded-card bg-surface p-3 ring-1 ring-line lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto"
     >
       {unsorted.length > 0 && <SubSteps steps={unsorted} selectedStepId={selectedStepId} onSelect={onSelect} />}
       {sections.map((section, index) => (
