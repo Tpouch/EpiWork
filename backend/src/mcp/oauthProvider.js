@@ -23,7 +23,8 @@ function createOAuthProvider({ prisma, codes, renderAuthorizePage }) {
       getClient: (clientId) => findClient(prisma, clientId),
 
       async registerClient(client) {
-        if (!client.redirect_uris.every(isAllowedRedirectUri)) {
+        const uris = client.redirect_uris;
+        if (!uris?.length || !uris.every(isAllowedRedirectUri)) {
           throw new InvalidClientMetadataError('Only Claude can connect to EpiWork.');
         }
         await prisma.oAuthClient.create({
@@ -46,7 +47,7 @@ function createOAuthProvider({ prisma, codes, renderAuthorizePage }) {
     async exchangeAuthorizationCode(client, code, _verifier, redirectUri) {
       const entry = codes.consume(code);
       if (!entry || entry.clientId !== client.client_id) throw invalidCode();
-      if (redirectUri && redirectUri !== entry.redirectUri) throw invalidCode();
+      if (redirectUri !== entry.redirectUri) throw invalidCode();
       return { access_token: entry.token, token_type: 'Bearer' };
     },
 

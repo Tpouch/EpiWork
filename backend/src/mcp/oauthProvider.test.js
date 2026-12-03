@@ -40,8 +40,19 @@ describe('OAuth provider', () => {
   it('refuses a client with a foreign redirect URI', async () => {
     await expect(
       provider.clientsStore.registerClient({ client_id: 'c2', redirect_uris: ['https://evil.example/cb'] }),
-    ).rejects.toThrow(InvalidClientMetadataError);
+    ).rejects.toThrow('Only Claude can connect to EpiWork.');
     expect(await provider.clientsStore.getClient('c2')).toBeUndefined();
+  });
+
+  it('refuses a client with no redirect URIs', async () => {
+    await expect(
+      provider.clientsStore.registerClient({ client_id: 'c3', redirect_uris: [] }),
+    ).rejects.toThrow(InvalidClientMetadataError);
+  });
+
+  it('refuses a code exchanged without redirect_uri', async () => {
+    const code = codes.issue({ clientId: 'c1', redirectUri: REDIRECT, codeChallenge: 'x', token: 'tok' });
+    await expect(provider.exchangeAuthorizationCode({ client_id: 'c1' }, code)).rejects.toThrow(InvalidGrantError);
   });
 
   it('exchanges a code once for the session token', async () => {
@@ -78,9 +89,12 @@ describe('OAuth provider', () => {
   });
 
   describe('verifyAccessToken', () => {
+    let userId;
+
     async function tokenFor(role, email) {
       const passwordHash = await hashPassword('password1');
-      await prisma.user.create({ data: { name: 'U', email, role, passwordHash } });
+      const user = await prisma.user.create({ data: { name: 'U', email, role, passwordHash } });
+      userId = user.id;
       return (await login(prisma, { email, password: 'password1' })).token;
     }
 
@@ -88,7 +102,7 @@ describe('OAuth provider', () => {
       const token = await tokenFor('admin', 'admin@devgoblin.fr');
       const info = await provider.verifyAccessToken(token);
       expect(info.token).toBe(token);
-      expect(typeof info.extra.userId).toBe('number');
+      expect(info.extra.userId).toBe(userId);
       expect(typeof info.expiresAt).toBe('number');
     });
 
