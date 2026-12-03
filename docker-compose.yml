@@ -6,9 +6,18 @@ services:
     env_file:
       - path: ./.env
         required: false
+    # Listed without a value: Compose copies them from the shell or the root .env,
+    # so they also reach the container when the platform injects them instead of a file.
     environment:
       - DATABASE_URL=file:/data/dev.db
       - UPLOAD_DIR=/data/uploads
+      - ADMIN_PASSWORD
+      - WORKSHOP_SECRET
+      - PUBLIC_API_URL
+      - APP_URL
+      - MICROSOFT_TENANT_ID
+      - MICROSOFT_CLIENT_ID
+      - MICROSOFT_CLIENT_SECRET
     volumes:
       - backend-data:/data
     develop:
