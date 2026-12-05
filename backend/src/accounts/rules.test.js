@@ -161,8 +161,12 @@ describe('microsoftSignInKind', () => {
     expect(microsoftSignInKind({ role: 'teacher' }, 'tina@gmail.com')).toBe('login');
   });
 
-  test('sends an admin to the password form', () => {
-    expect(microsoftSignInKind({ role: 'admin' }, 'sam@epitech.eu')).toBe('ADMIN_USE_PASSWORD');
+  test('logs an existing admin in when the email is @epitech.eu', () => {
+    expect(microsoftSignInKind({ role: 'admin' }, 'sam@epitech.eu')).toBe('login');
+  });
+
+  test('sends an admin outside @epitech.eu to the password form', () => {
+    expect(microsoftSignInKind({ role: 'admin' }, 'sam@devgoblin.fr')).toBe('ADMIN_USE_PASSWORD');
   });
 
   test('creates an unknown @epitech.eu account', () => {
