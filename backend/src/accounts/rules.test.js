@@ -1,5 +1,6 @@
 const {
   DEFAULT_ADMIN_EMAIL,
+  TEST_STUDENT_EMAIL,
   validatePassword,
   validateName,
   isEmail,
@@ -10,6 +11,7 @@ const {
   canChangeRole,
   isStaff,
   microsoftSignInKind,
+  canUsePassword,
 } = require('./rules');
 
 describe('validatePassword', () => {
@@ -179,5 +181,28 @@ describe('microsoftSignInKind', () => {
 
   test('refuses an unknown account on a look-alike domain', () => {
     expect(microsoftSignInKind(null, 'lea@notepitech.eu')).toBe('NOT_EPITECH_ACCOUNT');
+  });
+});
+
+describe('canUsePassword', () => {
+  test('is true for an admin', () => {
+    expect(canUsePassword({ role: 'admin', email: 'sam@devgoblin.fr' })).toBe(true);
+  });
+
+  test('is true for the test student', () => {
+    expect(canUsePassword({ role: 'student', email: TEST_STUDENT_EMAIL })).toBe(true);
+  });
+
+  test('is false for any other student', () => {
+    expect(canUsePassword({ role: 'student', email: 'lea.martin@epitech.eu' })).toBe(false);
+  });
+
+  test('is false for a teacher, even with the test student email', () => {
+    expect(canUsePassword({ role: 'teacher', email: 'tina@epitech.eu' })).toBe(false);
+    expect(canUsePassword({ role: 'teacher', email: TEST_STUDENT_EMAIL })).toBe(false);
+  });
+
+  test('is false for no user', () => {
+    expect(canUsePassword(null)).toBe(false);
   });
 });

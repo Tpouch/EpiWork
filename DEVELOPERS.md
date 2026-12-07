@@ -52,6 +52,7 @@ cp backend/.env.example .env
 |---|---|---|
 | `DATABASE_URL` | yes | SQLite file, e.g. `file:./prisma/dev.db` (resolved from `backend/`). |
 | `ADMIN_PASSWORD` | yes | Initial password of the default admin `admin@devgoblin.fr`. Only used while that account has no password: once changed from "My account", the app wins over `.env`. |
+| `TEST_STUDENT_PASSWORD` | no | Password of the test student `eleve.test@devgoblin.fr`, a student account that signs in with the password form to try workshops. Applied on every start, so changing the variable changes the password. Unset: the account is not created. |
 | `PORT` | no | API port, `4000` by default. |
 | `APP_PORT` | no | Docker only: host port where the app (frontend container) is published, `5173` by default. If the site is opened directly on this port, `APP_URL` must use it too. |
 | `MICROSOFT_TENANT_ID` | for Microsoft sign-in | Directory (tenant) id of the Epitech Entra ID tenant. |
@@ -94,9 +95,10 @@ Open `http://localhost:5173`. Vite proxies `/api` to `http://localhost:4000`; se
 | Account | Email | Password |
 |---|---|---|
 | Default admin | `admin@devgoblin.fr` | `ADMIN_PASSWORD` from `.env` |
+| Test student (optional) | `eleve.test@devgoblin.fr` | `TEST_STUDENT_PASSWORD` from `.env` |
 | Seeded students | `alice.martin@epitech.eu`, `bilal.haddad@epitech.eu`, `chloe.bernard@epitech.eu` | none: they cannot sign in |
 
-Only admins have a password. Students and teachers sign in with Microsoft: the seeded students are demo data and cannot sign in, since nobody owns those Microsoft accounts. To try the student side locally, sign in with your own `@epitech.eu` Microsoft account (an unknown `@epitech.eu` UPN is created as a student on its first sign-in). Teachers and other admins are added from the **Accounts** page. The seed also creates one demo workshop, *Networking Basics* (3 steps, 1 checkpoint).
+Only admins and the test student have a password. Students and teachers sign in with Microsoft: the seeded students are demo data and cannot sign in, since nobody owns those Microsoft accounts. To try the student side locally, sign in with your own `@epitech.eu` Microsoft account (an unknown `@epitech.eu` UPN is created as a student on its first sign-in). Teachers and other admins are added from the **Accounts** page. The seed also creates one demo workshop, *Networking Basics* (3 steps, 1 checkpoint).
 
 ### Microsoft sign-in (Entra ID)
 
@@ -130,7 +132,7 @@ Pending sign-ins (`state`, `nonce`, PKCE verifier) are kept in memory for 10 min
 docker compose up --build
 ```
 
-- **backend** (port 4000): on each start the entrypoint runs `prisma migrate deploy`, then seeds the database **once** (a `/data/.seeded` marker prevents re-seeding). The SQLite file lives in the `backend-data` volume at `/data/dev.db`. Its variables (`ADMIN_PASSWORD`, `WORKSHOP_SECRET`, `PUBLIC_API_URL`, the `MICROSOFT_*` ones and `APP_URL`) are listed as `${VAR}` in `docker-compose.yml`: locally they come from the shell or the root `.env`; on Coolify they appear in the service's environment variables, where you set them.
+- **backend** (port 4000): on each start the entrypoint runs `prisma migrate deploy`, then seeds the database **once** (a `/data/.seeded` marker prevents re-seeding). The SQLite file lives in the `backend-data` volume at `/data/dev.db`. Its variables (`ADMIN_PASSWORD`, `TEST_STUDENT_PASSWORD`, `WORKSHOP_SECRET`, `PUBLIC_API_URL`, the `MICROSOFT_*` ones and `APP_URL`) are listed as `${VAR}` in `docker-compose.yml`: locally they come from the shell or the root `.env`; on Coolify they appear in the service's environment variables, where you set them.
 - **frontend** (port 5173, or `APP_PORT` on the host): serves the **production build** with `vite preview`, proxying `/api` to the backend container. The dev server is not used in Docker because its on-the-fly dependency bundling breaks behind a reverse proxy.
 - Both containers run as the unprivileged `node` user.
 
