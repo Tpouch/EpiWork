@@ -1,4 +1,6 @@
 const DEFAULT_ADMIN_EMAIL = 'admin@devgoblin.fr';
+// Nobody owns this Microsoft account: the student account staff use to try workshops.
+const TEST_STUDENT_EMAIL = 'eleve.test@devgoblin.fr';
 const STAFF_ROLES = ['admin', 'teacher'];
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_NAME_LENGTH = 80;
@@ -65,8 +67,16 @@ function microsoftSignInKind(existingUser, email) {
   return epitech ? 'create' : 'NOT_EPITECH_ACCOUNT';
 }
 
+// Everyone else signs in with Microsoft. The email check, not the presence of a
+// password hash, keeps an admin demoted to student from keeping password login.
+function canUsePassword(user) {
+  if (user?.role === 'admin') return true;
+  return user?.role === 'student' && user.email === TEST_STUDENT_EMAIL;
+}
+
 module.exports = {
   DEFAULT_ADMIN_EMAIL,
+  TEST_STUDENT_EMAIL,
   MAX_NAME_LENGTH,
   validatePassword,
   validateName,
@@ -79,4 +89,5 @@ module.exports = {
   STAFF_ROLES,
   isStaff,
   microsoftSignInKind,
+  canUsePassword,
 };

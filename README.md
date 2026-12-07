@@ -97,7 +97,7 @@ Because EpiWork is a proof of concept, a few things are deliberately simple:
 
 - Only **one workshop can be live at a time** across the whole app.
 - Live screens refresh every few seconds rather than instantly.
-- Only admins have a password, and there is no "forgot my password" email: another admin resets it from the Accounts page. Students and teachers use Microsoft.
+- Only admins and the optional test student (`eleve.test@devgoblin.fr`, see `TEST_STUDENT_PASSWORD`) have a password, and there is no "forgot my password" email: another admin resets it from the Accounts page. Students and teachers use Microsoft.
 - Participants must sign in with an Epitech Microsoft account.
 
 ## Running it

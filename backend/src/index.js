@@ -14,7 +14,7 @@ const sessionRoutes = require('./routes/session');
 const runRoutes = require('./routes/runs');
 const checkerRoutes = require('./routes/checker');
 const { attachUser } = require('./middleware/auth');
-const { ensureDefaultAdmin } = require('./accounts/accounts');
+const { ensureDefaultAdmin, ensureTestStudent } = require('./accounts/accounts');
 const { createMcpRouter } = require('./mcp/mcpRouter');
 
 const app = express();
@@ -46,6 +46,9 @@ async function start() {
   const result = await ensureDefaultAdmin(prisma, process.env.ADMIN_PASSWORD);
   if (result === 'missing-password') {
     console.warn('ADMIN_PASSWORD is not set: the default admin account was not created.');
+  }
+  if ((await ensureTestStudent(prisma, process.env.TEST_STUDENT_PASSWORD)) === 'email-taken') {
+    console.warn('TEST_STUDENT_PASSWORD is set but the test student email belongs to a non student account: left untouched.');
   }
   if (!process.env.APP_URL) {
     console.warn('APP_URL is not set: the admin MCP endpoint is disabled.');

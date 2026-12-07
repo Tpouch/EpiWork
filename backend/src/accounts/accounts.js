@@ -2,6 +2,7 @@ const { hashPassword, verifyPassword } = require('./passwords');
 const { newToken, hashToken } = require('./tokens');
 const {
   DEFAULT_ADMIN_EMAIL,
+  TEST_STUDENT_EMAIL,
   MAX_NAME_LENGTH,
   validatePassword,
   validateName,
@@ -11,6 +12,7 @@ const {
   canDeleteAccount,
   canChangeRole,
   microsoftSignInKind,
+  canUsePassword,
 } = require('./rules');
 const { normalizeEmail, nameFromEpitechEmail } = require('../sessions/joinIdentity');
 const { exchangeCode, checkClaims, usernameFromClaims } = require('./microsoft');
@@ -66,7 +68,7 @@ async function startSession(prisma, user) {
 
 async function login(prisma, { email, password }) {
   const user = await findByEmail(prisma, normalizeEmail(email));
-  const valid = user?.role === 'admin' ? await verifyPassword(password, user.passwordHash) : false;
+  const valid = canUsePassword(user) ? await verifyPassword(password, user.passwordHash) : false;
   if (!valid) {
     throw new AccountError(401, 'INVALID_CREDENTIALS', 'Wrong email or password. Ask another admin if you forgot it.');
   }
@@ -140,6 +142,37 @@ async function ensureDefaultAdmin(prisma, password) {
   }
   await prisma.user.create({ data: { name: 'Admin', email: DEFAULT_ADMIN_EMAIL, role: 'admin', passwordHash } });
   return 'created';
+}
+
+// Removing TEST_STUDENT_PASSWORD must turn the account off, not leave the last password working.
+async function disableTestStudent(prisma) {
+  const where = { email: TEST_STUDENT_EMAIL, role: 'student' };
+  await prisma.$transaction([
+    prisma.user.updateMany({ where, data: { passwordHash: null } }),
+    prisma.session.deleteMany({ where: { user: where } }),
+  ]);
+  return 'missing-password';
+}
+
+// Unlike the admin, TEST_STUDENT_PASSWORD stays the source of truth: the test
+// student cannot change its password, so each startup applies the current one.
+// A new password signs out whoever held the old one.
+async function ensureTestStudent(prisma, password) {
+  if (!password) return disableTestStudent(prisma);
+  const existing = await findByEmail(prisma, TEST_STUDENT_EMAIL);
+  if (existing && existing.role !== 'student') return 'email-taken';
+  if (!existing) {
+    const passwordHash = await hashPassword(password);
+    await prisma.user.create({ data: { name: 'Test Student', email: TEST_STUDENT_EMAIL, role: 'student', passwordHash } });
+    return 'created';
+  }
+  if (await verifyPassword(password, existing.passwordHash)) return 'unchanged';
+  const passwordHash = await hashPassword(password);
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: existing.id }, data: { passwordHash } }),
+    prisma.session.deleteMany({ where: { userId: existing.id } }),
+  ]);
+  return 'password-set';
 }
 
 function invalidEmail() {
@@ -292,6 +325,7 @@ module.exports = {
   logout,
   findSessionByToken,
   ensureDefaultAdmin,
+  ensureTestStudent,
   updateProfile,
   updateAppearance,
   changePassword,

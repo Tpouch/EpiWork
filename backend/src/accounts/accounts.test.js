@@ -9,8 +9,10 @@ const {
   logout,
   findSessionByToken,
   ensureDefaultAdmin,
+  ensureTestStudent,
   DEFAULT_ADMIN_EMAIL,
 } = require('./accounts');
+const { TEST_STUDENT_EMAIL } = require('./rules');
 
 async function resetDb() {
   await prisma.session.deleteMany();
@@ -277,5 +279,54 @@ describe('accounts: authentication', () => {
   test('ensureDefaultAdmin sets a password on an existing admin without one', async () => {
     await createUser({ name: 'Admin', email: DEFAULT_ADMIN_EMAIL, role: 'admin', password: null });
     expect(await ensureDefaultAdmin(prisma, 'from-env-123')).toBe('password-set');
+  });
+
+  test('ensureTestStudent does nothing without a password', async () => {
+    expect(await ensureTestStudent(prisma, undefined)).toBe('missing-password');
+    expect(await prisma.user.count()).toBe(0);
+  });
+
+  test('ensureTestStudent creates a student who can log in with a password', async () => {
+    expect(await ensureTestStudent(prisma, 'from-env-123')).toBe('created');
+    const { user } = await login(prisma, { email: TEST_STUDENT_EMAIL, password: 'from-env-123' });
+    expect(user).toMatchObject({ name: 'Test Student', role: 'student' });
+  });
+
+  test('ensureTestStudent resets the password to the one from the environment', async () => {
+    await ensureTestStudent(prisma, 'first-password');
+    expect(await ensureTestStudent(prisma, 'second-password')).toBe('password-set');
+    await expect(login(prisma, { email: TEST_STUDENT_EMAIL, password: 'first-password' }))
+      .rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIALS' });
+    await expect(login(prisma, { email: TEST_STUDENT_EMAIL, password: 'second-password' })).resolves.toHaveProperty('token');
+  });
+
+  test('ensureTestStudent signs the test student out when the password changes', async () => {
+    await ensureTestStudent(prisma, 'first-password');
+    const { token } = await login(prisma, { email: TEST_STUDENT_EMAIL, password: 'first-password' });
+    await ensureTestStudent(prisma, 'second-password');
+    expect(await findSessionByToken(prisma, token)).toBeNull();
+  });
+
+  test('ensureTestStudent keeps sessions when restarted with the same password', async () => {
+    await ensureTestStudent(prisma, 'same-password');
+    const { token } = await login(prisma, { email: TEST_STUDENT_EMAIL, password: 'same-password' });
+    expect(await ensureTestStudent(prisma, 'same-password')).toBe('unchanged');
+    expect(await findSessionByToken(prisma, token)).not.toBeNull();
+  });
+
+  test('ensureTestStudent without a password disables an existing test student', async () => {
+    await ensureTestStudent(prisma, 'from-env-123');
+    const { token } = await login(prisma, { email: TEST_STUDENT_EMAIL, password: 'from-env-123' });
+    expect(await ensureTestStudent(prisma, undefined)).toBe('missing-password');
+    await expect(login(prisma, { email: TEST_STUDENT_EMAIL, password: 'from-env-123' }))
+      .rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIALS' });
+    expect(await findSessionByToken(prisma, token)).toBeNull();
+  });
+
+  test('ensureTestStudent leaves a non student account on that email untouched', async () => {
+    await createUser({ name: 'Tina Roux', email: TEST_STUDENT_EMAIL, role: 'teacher', password: null });
+    expect(await ensureTestStudent(prisma, 'from-env-123')).toBe('email-taken');
+    const tina = await prisma.user.findUnique({ where: { email: TEST_STUDENT_EMAIL } });
+    expect(tina).toMatchObject({ role: 'teacher', passwordHash: null });
   });
 });
