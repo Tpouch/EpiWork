@@ -43,6 +43,11 @@ describe('readConfig', () => {
       redirectUri: 'https://epiwork.example.com/api/auth/microsoft/callback',
     });
   });
+
+  test('keeps only the origin of APP_URL when it carries a path', () => {
+    const config = readConfig({ ...ENV, APP_URL: 'https://epiwork.example.com/api' });
+    expect(config.redirectUri).toBe('https://epiwork.example.com/api/auth/microsoft/callback');
+  });
 });
 
 describe('createPendingStore', () => {
