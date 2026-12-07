@@ -56,12 +56,13 @@ function canChangeRole({ actorId, target, role, adminCount }) {
 
 const EPITECH_DOMAIN = '@epitech.eu';
 
-// Existing students and teachers sign in whatever their email; only new
-// accounts need an Epitech email, since guests of the tenant share its tid.
+// Existing students and teachers sign in whatever their email; new accounts and
+// admins need an Epitech email, since guests of the tenant share its tid.
 function microsoftSignInKind(existingUser, email) {
-  if (existingUser?.role === 'admin') return 'ADMIN_USE_PASSWORD';
+  const epitech = isEmail(email) && email.endsWith(EPITECH_DOMAIN);
+  if (existingUser?.role === 'admin') return epitech ? 'login' : 'ADMIN_USE_PASSWORD';
   if (existingUser) return 'login';
-  return isEmail(email) && email.endsWith(EPITECH_DOMAIN) ? 'create' : 'NOT_EPITECH_ACCOUNT';
+  return epitech ? 'create' : 'NOT_EPITECH_ACCOUNT';
 }
 
 module.exports = {

@@ -198,6 +198,13 @@ describe('accounts: authentication', () => {
     expect(user.name).toBe('L'.repeat(80));
   });
 
+  test('loginWithMicrosoft logs in an admin whose email is @epitech.eu', async () => {
+    const sam = await createUser({ email: 'sam@epitech.eu' });
+    const { token, user } = await loginWithMicrosoft(prisma, { email: 'Sam@Epitech.eu', name: 'Sam' });
+    expect(user).toMatchObject({ id: sam.id, role: 'admin' });
+    expect((await findSessionByToken(prisma, token)).user.id).toBe(sam.id);
+  });
+
   test('loginWithMicrosoft refuses an admin with ADMIN_USE_PASSWORD', async () => {
     await createUser();
     await expect(loginWithMicrosoft(prisma, { email: 'sam@devgoblin.fr', name: 'Sam' }))
