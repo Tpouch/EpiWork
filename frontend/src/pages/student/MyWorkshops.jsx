@@ -12,6 +12,7 @@ import EmptyState from '../../components/EmptyState';
 
 const FILTERS = {
   all: () => true,
+  live: (workshop) => workshop.isActive,
   progress: (workshop) => !workshop.finished,
   finished: (workshop) => workshop.finished,
 };
@@ -20,9 +21,15 @@ function filterOptions(workshops) {
   const count = (key) => workshops.filter(FILTERS[key]).length;
   return [
     { value: 'all', label: 'All', count: workshops.length },
+    { value: 'live', label: 'Live', count: count('live') },
     { value: 'progress', label: 'In progress', count: count('progress') },
     { value: 'finished', label: 'Finished', count: count('finished') },
   ];
+}
+
+// A live session opens straight on the steps; an ended one on its recap.
+function workshopPath(workshop) {
+  return workshop.isActive ? `/workshops/${workshop.id}` : `/my-workshops/${workshop.id}`;
 }
 
 function NoWorkshops() {
@@ -55,7 +62,7 @@ export default function MyWorkshops() {
       <PageHeader
         eyebrow="Student"
         title="My workshops"
-        description="Every workshop you joined, newest first."
+        description="Every workshop you joined, newest first. Live ones open where you left off."
         actions={workshops?.length > 0 && (
           <Segmented label="Filter workshops" options={filterOptions(workshops)} value={filter} onChange={setFilter} />
         )}
@@ -71,9 +78,9 @@ export default function MyWorkshops() {
           {shown.map((workshop) => (
             <WorkshopCard
               key={workshop.id}
-              workshop={workshop}
+              workshop={{ ...workshop, ended: !workshop.isActive }}
               meta={`Joined ${formatShortDate(workshop.joinedAt)}`}
-              onOpen={() => navigate(`/my-workshops/${workshop.id}`)}
+              onOpen={() => navigate(workshopPath(workshop))}
             >
               <ProgressBar done={workshop.doneCount} total={workshop.stepCount} finished={workshop.finished} />
             </WorkshopCard>

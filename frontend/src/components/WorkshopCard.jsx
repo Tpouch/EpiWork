@@ -19,6 +19,7 @@ export function WorkshopMonogram({ workshop }) {
 function StatusBadge({ workshop }) {
   if (workshop.isActive) return <Badge variant="live" dot>Live now</Badge>;
   if (workshop.finished) return <Badge variant="done" dot>Finished</Badge>;
+  if (workshop.ended) return <Badge variant="neutral">Ended</Badge>;
   return null;
 }
 
