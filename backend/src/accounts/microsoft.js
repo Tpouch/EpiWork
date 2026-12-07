@@ -13,8 +13,9 @@ function readConfig(env) {
     MICROSOFT_CLIENT_SECRET: clientSecret,
     APP_URL: rawAppUrl,
   } = env;
-  if (!tenantId || !clientId || !clientSecret || !rawAppUrl) return null;
-  const appUrl = rawAppUrl.replace(/\/+$/, '');
+  if (!tenantId || !clientId || !clientSecret || !URL.canParse(rawAppUrl)) return null;
+  // Origin only, like the MCP router: an APP_URL ending in /api must not yield /api/api.
+  const appUrl = new URL(rawAppUrl).origin;
   return { tenantId, clientId, clientSecret, appUrl, redirectUri: `${appUrl}/api/auth/microsoft/callback` };
 }
 
