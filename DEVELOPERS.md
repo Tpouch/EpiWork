@@ -52,7 +52,7 @@ cp backend/.env.example .env
 |---|---|---|
 | `DATABASE_URL` | yes | SQLite file, e.g. `file:./prisma/dev.db` (resolved from `backend/`). |
 | `ADMIN_PASSWORD` | yes | Initial password of the default admin `admin@devgoblin.fr`. Only used while that account has no password: once changed from "My account", the app wins over `.env`. |
-| `TEST_STUDENT_PASSWORD` | no | Password of the test student `eleve.test@devgoblin.fr`, a student account that signs in with the password form to try workshops. Applied on every start, so changing the variable changes the password. Unset: the account is not created. |
+| `TEST_STUDENT_PASSWORD` | no | Password of the test student `eleve.test@devgoblin.fr`, a student account that signs in with the password form to try workshops. Applied on every start: changing the variable changes the password and signs the test student out. Unset: the account is not created, or an existing one can no longer sign in. |
 | `PORT` | no | API port, `4000` by default. |
 | `APP_PORT` | no | Docker only: host port where the app (frontend container) is published, `5173` by default. If the site is opened directly on this port, `APP_URL` must use it too. |
 | `MICROSOFT_TENANT_ID` | for Microsoft sign-in | Directory (tenant) id of the Epitech Entra ID tenant. |

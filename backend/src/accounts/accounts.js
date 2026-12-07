@@ -144,19 +144,35 @@ async function ensureDefaultAdmin(prisma, password) {
   return 'created';
 }
 
+// Removing TEST_STUDENT_PASSWORD must turn the account off, not leave the last password working.
+async function disableTestStudent(prisma) {
+  const where = { email: TEST_STUDENT_EMAIL, role: 'student' };
+  await prisma.$transaction([
+    prisma.user.updateMany({ where, data: { passwordHash: null } }),
+    prisma.session.deleteMany({ where: { user: where } }),
+  ]);
+  return 'missing-password';
+}
+
 // Unlike the admin, TEST_STUDENT_PASSWORD stays the source of truth: the test
 // student cannot change its password, so each startup applies the current one.
+// A new password signs out whoever held the old one.
 async function ensureTestStudent(prisma, password) {
-  if (!password) return 'missing-password';
+  if (!password) return disableTestStudent(prisma);
   const existing = await findByEmail(prisma, TEST_STUDENT_EMAIL);
   if (existing && existing.role !== 'student') return 'email-taken';
-  const passwordHash = await hashPassword(password);
-  if (existing) {
-    await prisma.user.update({ where: { id: existing.id }, data: { passwordHash } });
-    return 'password-set';
+  if (!existing) {
+    const passwordHash = await hashPassword(password);
+    await prisma.user.create({ data: { name: 'Test Student', email: TEST_STUDENT_EMAIL, role: 'student', passwordHash } });
+    return 'created';
   }
-  await prisma.user.create({ data: { name: 'Test Student', email: TEST_STUDENT_EMAIL, role: 'student', passwordHash } });
-  return 'created';
+  if (await verifyPassword(password, existing.passwordHash)) return 'unchanged';
+  const passwordHash = await hashPassword(password);
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: existing.id }, data: { passwordHash } }),
+    prisma.session.deleteMany({ where: { userId: existing.id } }),
+  ]);
+  return 'password-set';
 }
 
 function invalidEmail() {
