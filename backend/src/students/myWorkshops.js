@@ -12,6 +12,11 @@ class MyWorkshopsError extends Error {
 const WORKSHOP_FIELDS = { id: true, title: true, description: true, icon: true };
 const FINISHING_EVENTS = ['step_done', 'checkpoint_submitted'];
 
+// A relaunch starts a new session: an earlier participant needs the new code to come back.
+function isLiveFor({ isActive, launchedAt }, joinedAt) {
+  return isActive && joinedAt >= launchedAt;
+}
+
 // A new session wipes the progress rows, but the event log still remembers a finished workshop.
 function cardProgress(steps) {
   const summary = summarizeProgress(steps.map((step) => step.progress[0]?.status ?? 'locked'));
@@ -30,6 +35,8 @@ async function listMyWorkshops(prisma, studentId) {
       workshop: {
         select: {
           ...WORKSHOP_FIELDS,
+          isActive: true,
+          launchedAt: true,
           steps: {
             orderBy: { order: 'asc' },
             select: {
@@ -41,9 +48,10 @@ async function listMyWorkshops(prisma, studentId) {
       },
     },
   });
-  return participations.map(({ joinedAt, workshop: { steps, ...workshop } }) => ({
+  return participations.map(({ joinedAt, workshop: { steps, isActive, launchedAt, ...workshop } }) => ({
     ...workshop,
     joinedAt,
+    isActive: isLiveFor({ isActive, launchedAt }, joinedAt),
     stepCount: steps.length,
     ...cardProgress(steps),
   }));
@@ -77,11 +85,12 @@ async function getMyWorkshopRecap(prisma, workshopId, studentId) {
   });
   if (!participation) throw new MyWorkshopsError(404, 'You have not joined this workshop.');
   const { isActive, launchedAt, steps, ...workshop } = participation.workshop;
-  const sessionOver = !isActive || participation.joinedAt < launchedAt;
+  const live = isLiveFor({ isActive, launchedAt }, participation.joinedAt);
   return {
     ...workshop,
     joinedAt: participation.joinedAt,
-    steps: steps.map((step) => participantStep(step, { sessionOver })),
+    isActive: live,
+    steps: steps.map((step) => participantStep(step, { sessionOver: !live })),
   };
 }
 

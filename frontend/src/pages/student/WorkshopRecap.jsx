@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
-import { buttonVariants } from '../../components/ui/button';
+import { ButtonNub, buttonVariants } from '../../components/ui/button';
 import { cn } from '@/lib/utils';
 import WorkshopBrowser from '../../components/WorkshopBrowser';
 import { formatShortDate } from '@/lib/formatTime';
@@ -41,7 +41,15 @@ export default function WorkshopRecap() {
   const { steps } = recap;
   return (
     <div className="flex flex-col gap-4">
-      {backLink}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {backLink}
+        {recap.isActive && (
+          <Link to={`/workshops/${recap.id}`} className={cn(buttonVariants({ variant: 'accent' }), 'pr-1.5')}>
+            Rejoin live session
+            <ButtonNub />
+          </Link>
+        )}
+      </div>
       <WorkshopBrowser
         workshop={recap}
         steps={steps}

@@ -58,8 +58,22 @@ describe('my workshops', () => {
     await addStep(git, 1);
     await join(maya, git, joinedAt);
     expect(await listMyWorkshops(prisma, maya.id)).toEqual([
-      { id: git.id, title: 'Intro to Git', description: 'Branches', icon: '🌿', joinedAt, stepCount: 1, doneCount: 0, finished: false },
+      { id: git.id, title: 'Intro to Git', description: 'Branches', icon: '🌿', joinedAt, isActive: false, stepCount: 1, doneCount: 0, finished: false },
     ]);
+  });
+
+  test('marks a workshop live while the session the student joined is running', async () => {
+    await prisma.workshop.update({ where: { id: git.id }, data: { isActive: true, launchedAt: new Date('2026-09-20T09:00:00Z') } });
+    await join(maya, git, new Date('2026-09-20T10:00:00Z'));
+    const [workshop] = await listMyWorkshops(prisma, maya.id);
+    expect(workshop.isActive).toBe(true);
+  });
+
+  test('does not mark a workshop live when a new session started after the student joined', async () => {
+    await join(maya, git, new Date('2026-09-20T10:00:00Z'));
+    await prisma.workshop.update({ where: { id: git.id }, data: { isActive: true, launchedAt: new Date('2026-09-27T09:00:00Z') } });
+    const [workshop] = await listMyWorkshops(prisma, maya.id);
+    expect(workshop.isActive).toBe(false);
   });
 
   test('marks a workshop finished when every step is done', async () => {
@@ -149,11 +163,18 @@ describe('my workshops', () => {
       description: 'Branches',
       icon: '🌿',
       joinedAt,
+      isActive: false,
       steps: [
         { id: first.id, order: 1, title: 'Step 1', content: 'Content 1', hint: null, solution: null, hasSolution: false, section: null },
         { id: second.id, order: 2, title: 'Step 2', content: 'Content 2', hint: null, solution: null, hasSolution: false, section: null },
       ],
     });
+  });
+
+  test('tells the recap the session is still live', async () => {
+    await prisma.workshop.update({ where: { id: git.id }, data: { isActive: true, launchedAt: new Date('2026-09-20T09:00:00Z') } });
+    await join(maya, git, new Date('2026-09-20T10:00:00Z'));
+    expect(await getMyWorkshopRecap(prisma, git.id, maya.id)).toMatchObject({ isActive: true });
   });
 
   test('refuses the recap of a workshop the student did not join', async () => {
